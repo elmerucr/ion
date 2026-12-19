@@ -1,13 +1,15 @@
 -- export_header_raw_bin.lua
 --
--- Header Byte Layout (10 bytes total):
--- Offset | Size | Type          | Description
--- -------+------+---------------+-------------------------------------------------
--- 0x00   | 5    | char[5]       | Magic signature in ASCII ("punch")
--- 0x05   | 2    | uint16_t (BE) | Canvas width (0-512)
--- 0x07   | 2    | uint16_t (BE) | Canvas height (0-512)
--- 0x09   | 1    | uint8_t       | Number of frames/tiles (0-255)
--- 0x0A   | n*w*h| uint8_t[]     | Contiguous strip of 8-bit indexed pixels (row-major)
+-- Header Byte Layout (16 bytes total):
+-- Offset | Size  | Type          | Description
+-- -------+-------+---------------+-------------------------------------------------
+-- 0x00   | 6     | char[6]       | Magic signature in ASCII ("triton")
+-- 0x06   | 2     | uint8_t[2]    | Reserved / zero padding
+-- 0x08   | 2     | uint16_t (BE) | Canvas width (0-512)
+-- 0x0a   | 2     | uint16_t (BE) | Canvas height (0-512)
+-- 0x0c   | 1     | uint8_t       | Number of frames/tiles (0-255)
+-- 0x0d   | 3     | uint8_t[3]    | Reserved / zero padding
+-- 0x10   | n*w*h | uint8_t[]     | Contiguous strip of 8-bit indexed pixels (row-major)
 
 local sprite = app.activeSprite
 if not sprite then
@@ -46,7 +48,7 @@ if palette and #palette < 256 then
   if choice ~= 1 then return end
 end
 
-local dlg = Dialog("Export Hydra Strip Binary")
+local dlg = Dialog("Export Triton Strip Binary")
 dlg:file{ id="filepath", label="Save As:", save=true, filetypes={"bin", "raw"} }
 dlg:button{ id="ok", text="Export", focus=true }
 dlg:button{ id="cancel", text="Cancel" }
@@ -59,8 +61,14 @@ if not file then
   return app.alert("Failed to open file: " .. tostring(err))
 end
 
--- 10-byte header: "punch" (5 bytes) + big-endian uint16 width (2 bytes) + big-endian uint16 height (2 bytes) + uint8 count (1 byte)
-local header = "punch" .. string.pack(">I2I2B", width, height, frameCount)
+-- 16-byte header:
+--   0x00..0x05: "triton" (6 bytes)
+--   0x06..0x07: zero padding (2 bytes)
+--   0x08..0x09: big-endian uint16 width (2 bytes)
+--   0x0a..0x0b: big-endian uint16 height (2 bytes)
+--   0x0c:       uint8 frame count (1 byte)
+--   0x0d..0x0f: zero padding (3 bytes)
+local header = "triton\0\0" .. string.pack(">I2I2B", width, height, frameCount) .. "\0\0\0"
 local chunks = { header }
 
 for _, frame in ipairs(sprite.frames) do

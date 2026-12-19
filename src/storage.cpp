@@ -56,25 +56,26 @@ bool storage_t::read_file(const char *path, std::vector<uint8_t> &out)
 
 bool storage_t::load_sprite(sprite_t &sprite, std::span<const uint8_t> blob)
 {
-    constexpr std::size_t HEADER_SIZE = 10;
+    constexpr std::size_t HEADER_SIZE = 16;
 
     if (!sys || blob.size() < HEADER_SIZE) {
         return false;
     }
 
     if (
-        blob[0] != 'p' ||
-        blob[1] != 'u' ||
-        blob[2] != 'n' ||
-        blob[3] != 'c' ||
-        blob[4] != 'h'
+        blob[0] != 't' ||
+        blob[1] != 'r' ||
+        blob[2] != 'i' ||
+        blob[3] != 't' ||
+        blob[4] != 'o' ||
+        blob[5] != 'n'
     ) {
         return false;
     }
 
-    const uint16_t w = static_cast<uint16_t>((blob[5] << 8) | blob[6]);
-    const uint16_t h = static_cast<uint16_t>((blob[7] << 8) | blob[8]);
-    const uint8_t count = blob[9];          // 0 means 256 frames
+    const uint16_t w = static_cast<uint16_t>((blob[8] << 8) | blob[9]);
+    const uint16_t h = static_cast<uint16_t>((blob[10] << 8) | blob[11]);
+    const uint8_t count = blob[12];          // 0 means 256 frames
     const std::size_t frames = count ? count : 256;
 
     if (w == 0 || h == 0 || w > MAX_SPRITE_WIDTH || h > MAX_SPRITE_HEIGHT) {
