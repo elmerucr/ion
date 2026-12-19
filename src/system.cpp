@@ -21,7 +21,7 @@ constexpr uint8_t hero_data[] = {
     #embed "hero.bin"
 };
 
-constexpr uint8_t icon_data[] = {
+constexpr uint8_t triton_data[] = {
     #embed "triton.bin"
 };
 
@@ -83,10 +83,10 @@ void system_t::reset()
     storage->load_sprite(sprite_pool[font_4x8], font_4x8_data);
     //vdc->set_font(sprite_pool[font_4x8]);
 
-    icon = sprite_get_handle();
-    storage->load_sprite(sprite_pool[icon], icon_data);
-    sprite_pool[icon].dst_x = (320/2) - (25/2);
-    sprite_pool[icon].dst_y = (180/2) - (19/2);
+    triton = sprite_get_handle();
+    storage->load_sprite(sprite_pool[triton], triton_data);
+    sprite_pool[triton].dst_x = (320/2) - (32/2);
+    sprite_pool[triton].dst_y = (180/2) - (32/2);
 
     hero = sprite_get_handle();
     storage->load_sprite(sprite_pool[hero], hero_data);
@@ -173,7 +173,7 @@ void system_t::run()
         proton->call("TICK");
 
         // triton icon
-        vdc->blit_sprite(sprite_pool[icon]);
+        vdc->blit_sprite(sprite_pool[triton]);
 
         // hero
         sprite_pool[hero].flip_x = hor_flip;
@@ -182,20 +182,20 @@ void system_t::run()
         sprite_pool[hero].double_y = ver_double;
         vdc->blit_sprite(sprite_pool[hero]);
 
-        //
-        vdc->text(141 + 0,  102, "t", 0x46);
-        vdc->text(141 + 7,  102, "r", 0x46);
-        vdc->text(141 + 13, 102, "i", 0x46);
-        vdc->text(141 + 18, 102, "t", 0x46);
-        vdc->text(141 + 25, 102, "o", 0x46);
-        vdc->text(141 + 32, 102, "n", 0x46);
-        //
-        vdc->text(141 + 0,  101, "t", 0x09);
-        vdc->text(141 + 7,  101, "r", 0x09);
-        vdc->text(141 + 13, 101, "i", 0x09);
-        vdc->text(141 + 18, 101, "t", 0x09);
-        vdc->text(141 + 25, 101, "o", 0x09);
-        vdc->text(141 + 32, 101, "n", 0x09);
+        // 46
+        vdc->text(141 + 0,  102, "t", 0x05);
+        vdc->text(141 + 7,  102, "r", 0x05);
+        vdc->text(141 + 13, 102, "i", 0x05);
+        vdc->text(141 + 18, 102, "t", 0x05);
+        vdc->text(141 + 25, 102, "o", 0x05);
+        vdc->text(141 + 32, 102, "n", 0x05);
+        // 09
+        vdc->text(141 + 0,  101, "t", 0x0b);
+        vdc->text(141 + 7,  101, "r", 0x0b);
+        vdc->text(141 + 13, 101, "i", 0x0b);
+        vdc->text(141 + 18, 101, "t", 0x0b);
+        vdc->text(141 + 25, 101, "o", 0x0b);
+        vdc->text(141 + 32, 101, "n", 0x0b);
 
 		// Time measurement
 		stats->start_idle_time();

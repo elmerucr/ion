@@ -1,3 +1,3 @@
 # triton
 
-![icon](./docs/icon_80x80.png)
+![icon](./docs/triton_96x96.png)
