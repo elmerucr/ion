@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// system.hpp (punch)
+// system.hpp (triton)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -27,12 +27,12 @@ private:
     std::chrono::time_point<std::chrono::steady_clock> end_of_frame_time;
     bool running;
 
-    sprite_t font_4x8;
-    sprite_t font_cbm_8x8;
-
-    sprite_t swordmaster;
-    sprite_t hero;
-    sprite_t punch;
+    std::array <sprite_t, 1024> sprite_pool{};
+    int next_sprite{};
+    int font_cbm_8x8;
+    int font_4x8;
+    int icon;
+    int hero;
 
 public:
     system_t();
@@ -42,13 +42,13 @@ public:
     // general data addressed by byte offsets (`0 .. RAM_SIZE - 1`).
     std::vector<uint8_t> ram;
 
-    host_t    *host;
-    proton_t  *proton;
-	sound_ic  *sound;
-    stats_t   *stats;
-    storage_t *storage;
-    punch_timer timers[4];
-    vdc_t     *vdc;
+    host_t       *host;
+    proton_t     *proton;
+	sound_ic     *sound;
+    stats_t      *stats;
+    storage_t    *storage;
+    triton_timer timers[4];
+    vdc_t        *vdc;
 
     void reset();
 
@@ -56,6 +56,12 @@ public:
 
     uint32_t alloc_ptr;
     uint32_t bump(uint32_t size, uint32_t align = 16);
+
+
+    int sprite_get_handle() {
+        if (next_sprite == sprite_pool.size()) return -1;
+        return next_sprite++;
+    }
 };
 
 #endif // SYSTEM_HPP

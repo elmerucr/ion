@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// proton.cpp (punch)
+// proton.cpp (triton)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -95,10 +95,7 @@ proton_t::proton_t(system_t *owner)
         -- The name "TICK" is inspired by the standard callback functions
         -- of TIC-80
         function TICK()
-          for i = 128, 140 do
-            pset(i, i, 0xd8)
-          end
-          line(0, 179 - y, 319, y, 0x56)
+          line(0, 179 - y, 319, y, 0x41)
           y = y + dy
           if y == 0 or y == 179 then dy = -dy end
         end

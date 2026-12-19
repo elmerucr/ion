@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// system.cpp (punch)
+// system.cpp (triton)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -21,12 +21,8 @@ constexpr uint8_t hero_data[] = {
     #embed "hero.bin"
 };
 
-constexpr uint8_t punch_data[] = {
-    #embed "citric.bin"
-};
-
-constexpr uint8_t swordmaster_data[] = {
-    #embed "swordmaster.bin"
+constexpr uint8_t icon_data[] = {
+    #embed "triton.bin"
 };
 
 // Initializes virtual RAM with `RAM_SIZE` zero-initialized bytes.
@@ -35,10 +31,10 @@ system_t::system_t() : ram (RAM_SIZE, 0)
 	system_start_time = std::chrono::steady_clock::now();
 
 	//printf("puncgh %i.%i (C)2026-%i elmerucr\n",
-	printf("punch %s.%s (C)%s elmerucr\n",
-	       PUNCH_YEAR,
-	       PUNCH_DATE,
-	       PUNCH_YEAR
+	printf("triton %s.%s (C)%s elmerucr\n",
+	       TRITON_YEAR,
+	       TRITON_DATE,
+	       TRITON_YEAR
 	);
 
     host = new host_t(this);
@@ -60,14 +56,13 @@ system_t::~system_t()
     delete proton;
     delete host;
 
-	std::printf("[punch] %.2f seconds running time\n", (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
+	std::printf("[triton] %.2f seconds running time\n", (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
 }
 
 void system_t::reset()
 {
     // reset ram
     std::ranges::fill(ram, 0);
-
     alloc_ptr = RAM_HEAP_START;
 
     sound->reset();
@@ -77,25 +72,26 @@ void system_t::reset()
     timers[2].stop();
     timers[3].stop();
 
-    storage->load_sprite(font_4x8, font_4x8_data);
-    vdc->set_font(font_4x8);
+    sprite_pool = {};
+    next_sprite = 0;
 
-    storage->load_sprite(font_cbm_8x8, font_cbm_8x8_data);
-    //vdc->set_font(font_cbm_8x8);
+    font_cbm_8x8 = sprite_get_handle();
+    storage->load_sprite(sprite_pool[font_cbm_8x8], font_cbm_8x8_data);
+    vdc->set_font(sprite_pool[font_cbm_8x8]);
 
-    storage->load_sprite(swordmaster, swordmaster_data);
-    ram[0x81] = 1;
-    ram[0x83] = 1;
-    ram[0x85] = 1;
-    ram[0x87] = 1;
+    font_4x8 = sprite_get_handle();
+    storage->load_sprite(sprite_pool[font_4x8], font_4x8_data);
+    //vdc->set_font(sprite_pool[font_4x8]);
 
-    storage->load_sprite(hero, hero_data);
-    hero.dst_x = 270;
-    hero.dst_y = 149;
+    icon = sprite_get_handle();
+    storage->load_sprite(sprite_pool[icon], icon_data);
+    sprite_pool[icon].dst_x = (320/2) - (25/2);
+    sprite_pool[icon].dst_y = (180/2) - (19/2);
 
-    storage->load_sprite(punch, punch_data);
-    punch.dst_x = 29;
-    punch.dst_y = 27;
+    hero = sprite_get_handle();
+    storage->load_sprite(sprite_pool[hero], hero_data);
+    sprite_pool[hero].dst_x = 270;
+    sprite_pool[hero].dst_y = 149;
 }
 
 void system_t::run()
@@ -111,10 +107,6 @@ void system_t::run()
     sound->io_write_byte(0x05,9);
     sound->io_write_byte(0x06,0);
     sound->io_write_byte(0x04,33);
-
-
-    int16_t y = 0;
-    uint8_t t = 0;
 
     stats->reset();
     stats->set_audio_device_ms(host->get_audio_device_ms());
@@ -158,80 +150,52 @@ void system_t::run()
 		// }
         sound->run(audio_cycles);
 
-        if (t == 30) sound->io_write_byte(0x40,0x02);
-        if (t == 0) sound->io_write_byte(0x40,0x03);
-        t++; if (t == 60) t = 0;
-
         const bool ver_flip   = host->key_down(input_key_t::v);
         const bool hor_flip   = host->key_down(input_key_t::h);
         const bool hor_double = host->key_down(input_key_t::x);
         const bool ver_double = host->key_down(input_key_t::y);
 
-        if (host->key_down(input_key_t::right)) hero.dst_x++;
-        if (host->key_down(input_key_t::left))  hero.dst_x--;
+        if (host->key_down(input_key_t::right)) sprite_pool[hero].dst_x++;
+        if (host->key_down(input_key_t::left))  sprite_pool[hero].dst_x--;
         if (host->key_down(input_key_t::up)) {
-            hero.dst_y--;
-            hero.sprite_id = 1;
+            sprite_pool[hero].dst_y--;
+            sprite_pool[hero].sprite_id = 1;
         }
         if (host->key_down(input_key_t::down)) {
-            hero.dst_y++;
-            hero.sprite_id = 0;
+            sprite_pool[hero].dst_y++;
+            sprite_pool[hero].sprite_id = 0;
         }
 
         //vdc->clear(0x93);
         vdc->clear(0x01);
 
-        vdc->blit_tilemap(
-            0x000080,
-            136, y,
-            3,3,
-            hor_flip,
-            ver_flip,
-            hor_double,
-            ver_double,
-            false,
-            true,
-            swordmaster.gfx_addr,
-            16,
-            16
-        );
-        vdc->blit_tilemap(
-            0x000080,
-            184, -y,
-            3,3,
-            hor_flip,
-            ver_flip,
-            hor_double,
-            ver_double,
-            false,
-            true,
-            swordmaster.gfx_addr,
-            16,
-            16
-        );
-
-        y++;
-        if (y == 48) { y = 0; }
-
-        // hero
-        hero.flip_x = hor_flip;
-        hero.flip_y = ver_flip;
-        hero.double_x = hor_double;
-        hero.double_y = ver_double;
-        vdc->blit_sprite(hero);
-
-        // punch
-        vdc->blit_sprite(punch);
-
-        vdc->text(26, 42, "c", 0xee);
-        vdc->text(30, 42, "i", 0xee);
-        vdc->text(34, 42, "t", 0xee);
-        vdc->text(38, 42, "r", 0xee);
-        vdc->text(42, 42, "i", 0xee);
-        vdc->text(46, 42, "c", 0xee);
-
         // process TICK
         proton->call("TICK");
+
+        // triton icon
+        vdc->blit_sprite(sprite_pool[icon]);
+
+        // hero
+        sprite_pool[hero].flip_x = hor_flip;
+        sprite_pool[hero].flip_y = ver_flip;
+        sprite_pool[hero].double_x = hor_double;
+        sprite_pool[hero].double_y = ver_double;
+        vdc->blit_sprite(sprite_pool[hero]);
+
+        //
+        vdc->text(141 + 0,  102, "t", 0x46);
+        vdc->text(141 + 7,  102, "r", 0x46);
+        vdc->text(141 + 13, 102, "i", 0x46);
+        vdc->text(141 + 18, 102, "t", 0x46);
+        vdc->text(141 + 25, 102, "o", 0x46);
+        vdc->text(141 + 32, 102, "n", 0x46);
+        //
+        vdc->text(141 + 0,  101, "t", 0x09);
+        vdc->text(141 + 7,  101, "r", 0x09);
+        vdc->text(141 + 13, 101, "i", 0x09);
+        vdc->text(141 + 18, 101, "t", 0x09);
+        vdc->text(141 + 25, 101, "o", 0x09);
+        vdc->text(141 + 32, 101, "n", 0x09);
 
 		// Time measurement
 		stats->start_idle_time();

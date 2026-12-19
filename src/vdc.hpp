@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// vdc.hpp (punch)
+// vdc.hpp (triton)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -32,7 +32,7 @@ struct sprite_t {
     bool     double_y{};
 };
 
-// Virtual Display Controller (VDC) for the punch engine.
+// Virtual Display Controller (VDC) for the triton engine.
 // Manages the indexed framebuffer (`buffer`, 320x180 by default via
 // PIXELS_PER_SCANLINE x SCANLINES) and reads virtual RAM through a
 // non-owning pointer supplied by `system_t`, providing screen clearing,

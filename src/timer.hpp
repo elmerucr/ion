@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// timer.hpp (punch)
+// timer.hpp (triton)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -10,7 +10,7 @@
 #include <cstdint>
 #include "common.hpp"
 
-class punch_timer {
+class triton_timer {
 private:
     static constexpr int64_t cycles_per_minute = 60LL * SID_CLOCK_SPEED;
 
