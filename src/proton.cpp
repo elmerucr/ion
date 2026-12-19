@@ -72,6 +72,25 @@ proton_t::proton_t(system_t *owner)
     : L(nullptr)
     , sys(owner)
 {
+    std::cout << "[proton] Using " << LUA_RELEASE << "\n";
+    init();
+}
+
+proton_t::~proton_t()
+{
+    shutdown();
+}
+
+void proton_t::shutdown()
+{
+    if (L) {
+        lua_close(L);
+        L = nullptr;
+    }
+}
+
+void proton_t::init()
+{
     L = luaL_newstate();
     if (!L) {
         std::cerr << "[proton] Failed to create lua_State\n";
@@ -79,7 +98,6 @@ proton_t::proton_t(system_t *owner)
     }
 
     open_safe_libs(L);
-    std::cout << "[proton] Using " << LUA_RELEASE << "\n";
 
     lua_pushlightuserdata(L, sys);
     lua_pushcclosure(L, l_line, 1);
@@ -88,26 +106,12 @@ proton_t::proton_t(system_t *owner)
     lua_pushlightuserdata(L, sys);
     lua_pushcclosure(L, l_pset, 1);
     lua_setglobal(L, "pset");
-
-    run_string(R"lua(
-        y = 0
-        dy = 1
-        -- The name "TICK" is inspired by the standard callback functions
-        -- of TIC-80
-        function TICK()
-          line(0, 179 - y, 319, y, 0x41)
-          y = y + dy
-          if y == 0 or y == 179 then dy = -dy end
-        end
-    )lua");
 }
 
-proton_t::~proton_t()
+void proton_t::reset()
 {
-    if (L) {
-        lua_close(L);
-        L = nullptr;
-    }
+    shutdown();
+    init();
 }
 
 bool proton_t::run_string(const char *code)

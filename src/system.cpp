@@ -43,8 +43,6 @@ system_t::system_t() : ram (RAM_SIZE, 0)
     storage = new storage_t(this);
     vdc = new vdc_t(ram.data());
 	stats = new stats_t(this);
-
-    reset();
 }
 
 system_t::~system_t()
@@ -65,13 +63,8 @@ void system_t::reset()
     std::ranges::fill(ram, 0);
     alloc_ptr = RAM_HEAP_START;
 
-    sound->reset();
 
-    timers[0].stop();
-    timers[1].stop();
-    timers[2].stop();
-    timers[3].stop();
-
+    // organize sprite pool
     sprite_pool = {};
     next_sprite = 0;
 
@@ -92,22 +85,43 @@ void system_t::reset()
     storage->load_sprite(sprite_pool[hero], hero_data);
     sprite_pool[hero].dst_x = 270;
     sprite_pool[hero].dst_y = 149;
-}
 
-void system_t::run()
-{
-    // setting mixing registers
+
+    // reset sound
+    sound->reset();
     for (int i=0x80; i<0x88; i++) {
-        sound->io_write_byte(i, 0x7f);
+        sound->io_write_byte(i, 0x7f); // setting mixing registers
     }
-
-    sound->io_write_byte(0x1b,21);
+    sound->io_write_byte(0x1b,21);     // chime sound / temp hack
     sound->io_write_byte(0x00,0x0e);
     sound->io_write_byte(0x01,0xa2);
     sound->io_write_byte(0x05,9);
     sound->io_write_byte(0x06,0);
     sound->io_write_byte(0x04,33);
 
+    // timers
+    timers[0].stop();
+    timers[1].stop();
+    timers[2].stop();
+    timers[3].stop();
+
+    // proton (lua scripting)
+    proton->reset();
+    proton->run_string(R"lua(
+        y = 0
+        dy = 1
+        -- The name "TICK" is inspired by the standard callback functions
+        -- of TIC-80
+        function TICK()
+          line(0, 179 - y, 319, y, 0x41)
+          y = y + dy
+          if y == 0 or y == 179 then dy = -dy end
+        end
+    )lua");
+}
+
+void system_t::run()
+{
     stats->reset();
     stats->set_audio_device_ms(host->get_audio_device_ms());
 

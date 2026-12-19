@@ -12,6 +12,7 @@ int main(int argc, char* argv[]) {
     (void)argv;
 
 	system_t *system = new system_t();
+    system->reset();
 	system->run();
 	delete system;
 

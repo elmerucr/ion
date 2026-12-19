@@ -19,9 +19,14 @@ private:
     static int l_line(lua_State *L);
     static int l_pset(lua_State *L);
 
+    void init();
+    void shutdown();
+
 public:
     explicit proton_t(system_t *owner);
     ~proton_t();
+
+    void reset();
 
     proton_t(const proton_t &) = delete;
     proton_t &operator=(const proton_t &) = delete;
