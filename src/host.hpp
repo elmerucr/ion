@@ -62,8 +62,10 @@ private:
     SDL_Renderer         *video_renderer;
 	bool                 video_vsync;
     SDL_Texture          *video_triton_texture;
+
     bool                 video_hud{false};
     SDL_Texture          *video_hud_texture;
+
     int	                 video_scaling{1};
     alignas(64) uint32_t video_blend_lut[256][256];
     uint8_t              video_triton_texture_bytes_per_pixel;
