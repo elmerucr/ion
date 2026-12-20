@@ -33,7 +33,7 @@ public:
     explicit hud_t(system_t *system);
 
     // Writes formatted text into the character grid starting at (col, row).
-    void printf(int col, int row, uint8_t color, const char *fmt, ...) PRINTF_LIKE(5, 6);
+    void printf(int col, int row, uint8_t color, int width, const char *fmt, ...) PRINTF_LIKE(6, 7);
 
     void redraw();
 

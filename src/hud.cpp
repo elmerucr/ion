@@ -14,9 +14,9 @@
 hud_t::hud_t(system_t *system) : sys(system)
 {
     chars.fill(0x00);
-    colors.fill(0x0c);
+    //colors.fill(0x0c);
 
-    printf(16, 7, 0xc8, "%s version %s.%s\ndebug hud", APP_NAME, APP_YEAR, APP_DATE);
+    printf(16, 7, 0xc8, 32, "%s version %s.%s\ndebug hud", APP_NAME, APP_YEAR, APP_DATE);
 }
 
 void hud_t::redraw()
@@ -55,30 +55,49 @@ void hud_t::redraw()
     }
 }
 
-void hud_t::printf(int col, int row, uint8_t color, const char *fmt, ...)
+void hud_t::printf(int col, int row, uint8_t color, int width, const char *fmt, ...)
 {
-    char buf[(COLUMNS * ROWS) + 1];                  // a whole screen fits, so no truncation
+    char buf[(COLUMNS * ROWS) + 1];
 
     va_list ap;
     va_start(ap, fmt);
     const int n = std::vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
-    if (n < 0) return;                               // encoding error
+    if (n < 0 || width <= 0) return;
 
     const int len = std::min<int>(n, sizeof buf - 1);
+    const int end = std::min(col + width, COLUMNS);          // exclusive right edge
+
     int c = col, r = row;
 
-    for (int i = 0; i < len && r < ROWS; ++i) {
-        const unsigned char ch = static_cast<unsigned char>(buf[i]);
-
-        if (ch == '\n') { c = col; ++r; continue; }  // back to the starting column
-        if (ch == '\t') { c = (c + 4) & ~3; continue; }
-
-        if (r >= 0 && c >= 0 && c < COLUMNS) {       // clip, no wrap or scroll
+    auto put = [&](uint8_t ch) {
+        if (r >= 0 && r < ROWS && c >= 0 && c < COLUMNS) {
             const int cell = (r * COLUMNS) + c;
             chars[cell]  = ch;
             colors[cell] = color;
         }
+    };
+    auto pad_row = [&] { for (; c < end; ++c) put(' '); };
+
+    for (int i = 0; i < len && r < ROWS; ++i) {
+        const unsigned char ch = static_cast<unsigned char>(buf[i]);
+
+        if (ch == '\n') { pad_row(); c = col; ++r; continue; }
+
+        if (c >= end) {                                      // deferred wrap
+            c = col; ++r;
+            if (r >= ROWS) break;
+        }
+
+        if (ch == '\t') {
+            const int stop = std::min(col + (((c - col) + 4) & ~3), end);
+            for (; c < stop; ++c) put(' ');
+            continue;
+        }
+
+        put(ch);
         ++c;
     }
+
+    if (r < ROWS && c > col) pad_row();                      // last row written on
 }

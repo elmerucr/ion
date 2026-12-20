@@ -15,7 +15,7 @@
 // ---------------------------------------------------------------------
 constexpr const char *APP_NAME = "triton";
 constexpr const char *APP_YEAR = "2026";
-constexpr const char *APP_DATE = "1220";
+constexpr const char *APP_DATE = "1221";
 
 // ---------------------------------------------------------------------
 //
