@@ -130,7 +130,7 @@ bool host_t::video_init()
     printf("[SDL] Video scaling will be %i time%s\n", video_scaling, (video_scaling == 1) ? "" : "s");
 
     video_window = SDL_CreateWindow(
-        "triton",
+        APP_NAME,
         video_scaling * PIXELS_PER_SCANLINE,
         video_scaling * SCANLINES,
         SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE
@@ -296,7 +296,7 @@ enum events_output_state host_t::events_process_events()
 
     if (key_pressed(input_key_t::f10)) {
         video_hud = !video_hud;
-        std::printf("[hud] show: %s\n", video_hud ? "true" : "false");
+        // std::printf("[hud] show: %s\n", video_hud ? "true" : "false");
         consume(input_key_t::f10);
     }
 
@@ -383,14 +383,7 @@ void host_t::video_update_screen(const uint8_t *buffer)
 
     if (video_hud) {
         sys->hud->redraw();
-        SDL_UpdateTexture(video_hud_texture, nullptr, (void *)sys->hud->buffer, sizeof(uint32_t)*2*PIXELS_PER_SCANLINE);
-        // if (SDL_LockTexture(video_hud_texture, nullptr, &pixels, &pitch)) {
-        //     uint32_t *pix_dst = static_cast<uint32_t *>(pixels);
-        //     *pix_dst++ = 0xffff0000;
-        //     *pix_dst++ = 0xff00ff00;
-        //     *pix_dst++ = 0xff0000ff;
-        //     SDL_UnlockTexture(video_hud_texture);
-        // }
+        SDL_UpdateTexture(video_hud_texture, nullptr, (void *)sys->hud->buffer.data(), sizeof(uint32_t)*2*PIXELS_PER_SCANLINE);
         SDL_RenderTexture(video_renderer, video_hud_texture, nullptr, nullptr);
     }
 

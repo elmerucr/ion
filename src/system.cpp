@@ -32,10 +32,11 @@ system_t::system_t() : ram (RAM_SIZE, 0)
 	system_start_time = std::chrono::steady_clock::now();
 
 	//printf("puncgh %i.%i (C)2026-%i elmerucr\n",
-	printf("triton %s.%s (C)%s elmerucr\n",
-	       TRITON_YEAR,
-	       TRITON_DATE,
-	       TRITON_YEAR
+	printf("%s %s.%s (C)%s elmerucr\n",
+        APP_NAME,
+	    APP_YEAR,
+	    APP_DATE,
+	    APP_YEAR
 	);
 
     host = new host_t(this);

@@ -13,8 +13,9 @@
 // ---------------------------------------------------------------------
 // Version information
 // ---------------------------------------------------------------------
-constexpr const char *TRITON_YEAR = "2026";
-constexpr const char *TRITON_DATE = "1219";
+constexpr const char *APP_NAME = "triton";
+constexpr const char *APP_YEAR = "2026";
+constexpr const char *APP_DATE = "1220";
 
 // ---------------------------------------------------------------------
 //
@@ -73,5 +74,11 @@ inline constexpr uint32_t palette[256] = {
     0xff1b0701, 0xff2c1801, 0xff3c2900, 0xff4d3b00, 0xff5f4c00, 0xff705e00, 0xff816f00, 0xff938009,
     0xffa4921a, 0xffb2a02b, 0xffc7b43d, 0xffd8c64e, 0xffead760, 0xfff6e46f, 0xfffffa84, 0xffffff99
 };
+
+#if defined(__GNUC__) || defined(__clang__)
+  #define PRINTF_LIKE(fmt, va) __attribute__((format(printf, fmt, va)))
+#else
+  #define PRINTF_LIKE(fmt, va)
+#endif
 
 #endif // COMMON_HPP
