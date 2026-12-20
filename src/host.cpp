@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "host.hpp"
+#include "hud.hpp"
 #include "common.hpp"
 #include "storage.hpp"
 #include "system.hpp"
@@ -43,8 +44,8 @@ host_t::host_t(system_t *owner)
     : sys(owner)
     , video_window(nullptr)
     , video_renderer(nullptr)
-    , video_texture(nullptr)
-    , video_texture_bytes_per_pixel(4)
+    , video_triton_texture(nullptr)
+    , video_triton_texture_bytes_per_pixel(4)
     , video_scanlines(true)
     , video_scanlines_alpha(0xaa)
     , video_blend_lut{}
@@ -188,31 +189,44 @@ bool host_t::video_init()
 
     SDL_HideCursor();
 
-    video_texture = SDL_CreateTexture(
+    video_triton_texture = SDL_CreateTexture(
         video_renderer,
         SDL_PIXELFORMAT_ARGB8888,
         SDL_TEXTUREACCESS_STREAMING,
         PIXELS_PER_SCANLINE,
         2 * SCANLINES
     );
-    if (!video_texture) {
+    if (!video_triton_texture) {
         std::cerr << "SDL_CreateTexture failed: " << SDL_GetError() << "\n";
         video_shutdown();
         return false;
     }
+    video_triton_texture_bytes_per_pixel = static_cast<uint8_t>(SDL_BITSPERPIXEL(video_triton_texture->format) >> 3);
+    SDL_SetTextureScaleMode(video_triton_texture, SDL_SCALEMODE_PIXELART);
+    SDL_SetTextureBlendMode(video_triton_texture, SDL_BLENDMODE_ADD);
 
-    video_texture_bytes_per_pixel = static_cast<uint8_t>(SDL_BITSPERPIXEL(video_texture->format) >> 3);
-    SDL_SetTextureScaleMode(video_texture, SDL_SCALEMODE_PIXELART);
-    SDL_SetTextureBlendMode(video_texture, SDL_BLENDMODE_ADD);
+    video_hud_texture = SDL_CreateTexture(
+        video_renderer,
+        SDL_PIXELFORMAT_ARGB8888,
+        SDL_TEXTUREACCESS_STREAMING,
+        2 * PIXELS_PER_SCANLINE,
+        2 * SCANLINES
+    );
+    SDL_SetTextureScaleMode(video_hud_texture, SDL_SCALEMODE_PIXELART);
+    SDL_SetTextureBlendMode(video_hud_texture, SDL_BLENDMODE_BLEND);
 
     return true;
 }
 
 void host_t::video_shutdown()
 {
-    if (video_texture) {
-        SDL_DestroyTexture(video_texture);
-        video_texture = nullptr;
+    if (video_hud_texture) {
+        SDL_DestroyTexture(video_hud_texture);
+        video_hud_texture = nullptr;
+    }
+    if (video_triton_texture) {
+        SDL_DestroyTexture(video_triton_texture);
+        video_triton_texture = nullptr;
     }
     if (video_renderer) {
         SDL_DestroyRenderer(video_renderer);
@@ -255,6 +269,7 @@ enum events_output_state host_t::events_process_events()
         raw[key_index(input_key_t::left)]  = s[SDL_SCANCODE_LEFT];
         raw[key_index(input_key_t::right)] = s[SDL_SCANCODE_RIGHT];
         raw[key_index(input_key_t::space)] = s[SDL_SCANCODE_SPACE];
+        raw[key_index(input_key_t::f10)]   = s[SDL_SCANCODE_F10];
         raw[key_index(input_key_t::a)]     = s[SDL_SCANCODE_A];
         raw[key_index(input_key_t::d)]     = s[SDL_SCANCODE_D];
         raw[key_index(input_key_t::f)]     = s[SDL_SCANCODE_F];
@@ -278,6 +293,12 @@ enum events_output_state host_t::events_process_events()
         key_current[i]    = false;
         key_previous[i]   = false;
     };
+
+    if (key_pressed(input_key_t::f10)) {
+        video_hud = !video_hud;
+        std::printf("[hud] show: %s\n", video_hud ? "true" : "false");
+        consume(input_key_t::f10);
+    }
 
     if (key_down(input_key_t::alt)) {
         if (key_pressed(input_key_t::a)) { video_change_contrast(); consume(input_key_t::a); }
@@ -310,7 +331,7 @@ bool host_t::key_released(input_key_t key) const
 
 void host_t::video_update_screen(const uint8_t *buffer)
 {
-    if (!video_renderer || !video_texture) {
+    if (!video_renderer || !video_triton_texture) {
         return;
     }
 
@@ -320,8 +341,8 @@ void host_t::video_update_screen(const uint8_t *buffer)
     void *pixels = nullptr;
     int pitch = 0;
 
-    if (SDL_LockTexture(video_texture, nullptr, &pixels, &pitch)) {
-        const int stride = pitch / video_texture_bytes_per_pixel;
+    if (SDL_LockTexture(video_triton_texture, nullptr, &pixels, &pitch)) {
+        const int stride = pitch / video_triton_texture_bytes_per_pixel;
         const int row_advance = (stride * 2) - PIXELS_PER_SCANLINE;
 
         const uint8_t *cur_pix_src = buffer;
@@ -355,10 +376,24 @@ void host_t::video_update_screen(const uint8_t *buffer)
             }
         }
 
-        SDL_UnlockTexture(video_texture);
+        SDL_UnlockTexture(video_triton_texture);
     }
 
-    SDL_RenderTexture(video_renderer, video_texture, nullptr, nullptr);
+    SDL_RenderTexture(video_renderer, video_triton_texture, nullptr, nullptr);
+
+    if (video_hud) {
+        sys->hud->redraw();
+        SDL_UpdateTexture(video_hud_texture, nullptr, (void *)sys->hud->buffer, sizeof(uint32_t)*2*PIXELS_PER_SCANLINE);
+        // if (SDL_LockTexture(video_hud_texture, nullptr, &pixels, &pitch)) {
+        //     uint32_t *pix_dst = static_cast<uint32_t *>(pixels);
+        //     *pix_dst++ = 0xffff0000;
+        //     *pix_dst++ = 0xff00ff00;
+        //     *pix_dst++ = 0xff0000ff;
+        //     SDL_UnlockTexture(video_hud_texture);
+        // }
+        SDL_RenderTexture(video_renderer, video_hud_texture, nullptr, nullptr);
+    }
+
     SDL_RenderPresent(video_renderer);
 }
 

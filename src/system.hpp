@@ -17,6 +17,7 @@
 #include "vdc.hpp"
 
 class host_t;
+class hud_t;
 class proton_t;
 class stats_t;
 class storage_t;
@@ -43,6 +44,7 @@ public:
     std::vector<uint8_t> ram;
 
     host_t       *host;
+    hud_t        *hud;
     proton_t     *proton;
 	sound_ic     *sound;
     stats_t      *stats;

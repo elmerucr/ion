@@ -27,6 +27,7 @@ enum class input_key_t : uint8_t {
     left,
     right,
     space,
+    f10,
     a,
     d,
     f,
@@ -60,10 +61,12 @@ private:
     SDL_Window           *video_window;
     SDL_Renderer         *video_renderer;
 	bool                 video_vsync;
-    SDL_Texture          *video_texture;
+    SDL_Texture          *video_triton_texture;
+    bool                 video_hud{false};
+    SDL_Texture          *video_hud_texture;
     int	                 video_scaling{1};
     alignas(64) uint32_t video_blend_lut[256][256];
-    uint8_t              video_texture_bytes_per_pixel;
+    uint8_t              video_triton_texture_bytes_per_pixel;
     bool                 video_scanlines;
     uint8_t              video_scanlines_alpha;
     void                 video_change_scanlines_alpha();

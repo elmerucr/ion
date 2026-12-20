@@ -11,6 +11,7 @@
 #include "system.hpp"
 #include "fonts.hpp"
 #include "host.hpp"
+#include "hud.hpp"
 #include "proton.hpp"
 #include "rca.hpp"
 #include "stats.hpp"
@@ -38,6 +39,7 @@ system_t::system_t() : ram (RAM_SIZE, 0)
 	);
 
     host = new host_t(this);
+    hud = new hud_t(this);
     proton = new proton_t(this);
 	sound = new sound_ic(this);
     storage = new storage_t(this);
@@ -52,6 +54,7 @@ system_t::~system_t()
     delete storage;
     delete sound;
     delete proton;
+    delete hud;
     delete host;
 
 	std::printf("[triton] %.2f seconds running time\n", (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
@@ -64,7 +67,7 @@ void system_t::reset()
     alloc_ptr = RAM_HEAP_START;
 
 
-    // organize sprite pool
+    // setup sprite pool
     sprite_pool = {};
     next_sprite = 0;
 
@@ -92,12 +95,14 @@ void system_t::reset()
     for (int i=0x80; i<0x88; i++) {
         sound->io_write_byte(i, 0x7f); // setting mixing registers
     }
-    sound->io_write_byte(0x1b,21);     // chime sound / temp hack
-    sound->io_write_byte(0x00,0x0e);
+    // chime sound / temp hack
+    sound->io_write_byte(0x1b,21);      // volume and filter
+    sound->io_write_byte(0x00,0x0e);    // freq 0x0ea2
     sound->io_write_byte(0x01,0xa2);
-    sound->io_write_byte(0x05,9);
-    sound->io_write_byte(0x06,0);
-    sound->io_write_byte(0x04,33);
+    sound->io_write_byte(0x05,9);       //
+    sound->io_write_byte(0x06,0);       //
+    sound->io_write_byte(0x04,33);      // gate open,
+
 
     // timers
     timers[0].stop();
@@ -105,11 +110,19 @@ void system_t::reset()
     timers[2].stop();
     timers[3].stop();
 
+
     // proton (lua scripting)
     proton->reset();
     proton->run_string(R"lua(
+        -- This is a somewhat artificial way to init a few sprites (tile descriptors)
+        font_cbm_8x8 = 0
+        font_4x8 = 1
+        triton = 2
+        hero = 3
+
         y = 0
         dy = 1
+
         -- The name "TICK" is inspired by the standard callback functions
         -- of TIC-80
         function TICK()
@@ -240,7 +253,7 @@ void system_t::run()
 
 		stats->process_parameters();
 
-        std::printf("%s", stats->summary());
+        //std::printf("%s", stats->summary());
     }
 }
 
