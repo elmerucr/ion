@@ -7,7 +7,6 @@
 ## Websites and Projects of Interest
 
 * [Atari 8 Bit Family GTIA](https://lospec.com/palette-list/atari-8-bit-family-gtia) - The Atari 8-Bit Family's GTIA Video Chip palette by PixelCrunch.
-* [Dungeon Crawl 32x32 tiles](https://opengameart.org/content/dungeon-crawl-32x32-tiles) - The tiles used in the game [Dungeon Crawl Stone Soup](http://crawl.develz.org/wordpress/). All images are 2D 32x32 pixel tiles in orthogonal (overhead) three-quarters  perspective.
 * [PhysicsFS](https://icculus.org/physfs/) - PhysicsFS is a library to provide abstract access to various archives by Icculus. It is intended for use in video games, and the design was somewhat inspired by Quake 3's file subsystem.
 * [Lua](https://www.lua.org) - Lua is a powerful, efficient, lightweight, embeddable scripting language. It supports several programming styles: procedural, object-oriented, functional, data-driven, and data description.
 * [PICO-8](https://www.lexaloffle.com/pico-8.php) - PICO-8 is a fantasy console for making, sharing and playing tiny games and other computer programs by lexaloffle.

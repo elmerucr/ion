@@ -22,10 +22,6 @@ constexpr uint8_t hero_data[] = {
     #embed "hero.bin"
 };
 
-constexpr uint8_t triton_data[] = {
-    #embed "triton.bin"
-};
-
 // Initializes virtual RAM with `RAM_SIZE` zero-initialized bytes.
 system_t::system_t() : ram (RAM_SIZE, 0)
 {
@@ -80,14 +76,9 @@ void system_t::reset()
     storage->load_sprite(sprite_pool[font_4x8], font_4x8_data);
     //vdc->set_font(sprite_pool[font_4x8]);
 
-    triton = sprite_get_handle();
-    storage->load_sprite(sprite_pool[triton], triton_data);
-    sprite_pool[triton].dst_x = (320/2) - (32/2);
-    sprite_pool[triton].dst_y = (180/2) - (32/2);
-
     hero = sprite_get_handle();
     storage->load_sprite(sprite_pool[hero], hero_data);
-    sprite_pool[hero].dst_x = 270;
+    sprite_pool[hero].dst_x = 160 - 5;
     sprite_pool[hero].dst_y = 149;
 
 
@@ -118,19 +109,115 @@ void system_t::reset()
         -- This is a somewhat artificial way to init a few sprites (tile descriptors)
         font_cbm_8x8 = 0
         font_4x8 = 1
-        triton = 2
-        hero = 3
-
-        y = 0
-        dy = 1
+        hero = 2
 
         -- The name "TICK" is inspired by the standard callback functions
         -- of TIC-80
         function TICK()
-          line(0, 179 - y, 319, y, 0x41)
-          y = y + dy
-          if y == 0 or y == 179 then dy = -dy end
+          draw_zap()
         end
+
+-- Electricity wave between (...,...) and (...,...)
+-- zap()      : start (or restart) the effect
+-- draw_zap() : call once per frame (60 FPS), after clearing the screen
+
+local X0, X1, Y0   = 124, 195, 90
+
+-- Electricity wave between (150,90) and (170,90)
+-- zap()      : start (or restart) the effect
+-- draw_zap() : call once per frame (60 FPS), after clearing the screen
+local MAX_AMP      = 42
+local DARK, LEVELS = 0x80, 15        -- colors 0xa0 .. 0xaf
+local DURATION     = 120              -- frames, 0.5 s
+local PULSE        = 8               -- frames per pulse (7.5 Hz)
+local HOLD         = 6                 -- frames per wave shape (10 Hz)
+local TAU          = 2 * math.pi
+
+-- amp: pixels, cycles: waves across span, a new random shape every HOLD frames
+local SHAPES = {
+  { amp = 12, cycles = 1.0, level = 1.00 },
+  { amp =  9, cycles = 1.5, level = 0.75 },
+  { amp =  6, cycles = 2.5, level = 0.55 },
+  { amp =  3, cycles = 3.5, level = 0.40 },
+}
+
+local age = DURATION                 -- inactive until zap()
+local shape = {}                     -- held y positions per wave
+
+function zap()
+  age = 0
+end
+
+-- pick new y positions for all main waves
+local function new_shape(size)
+  for i, w in ipairs(SHAPES) do
+    local phase = math.random() * TAU
+    shape[i] = {}
+    for x = X0, X1 do
+      local u   = (x - X0) / (X1 - X0)
+      local env = math.sin(math.pi * u)                 -- pins both ends
+      local off = w.amp * math.sin(TAU * w.cycles * u + phase)
+      off = (off + (math.random() - 0.5) * 3) * env * size
+      off = math.max(-MAX_AMP, math.min(MAX_AMP, off))
+      shape[i][x] = math.floor(Y0 + off + 0.5)
+    end
+  end
+end
+
+function draw_zap()
+  if age >= DURATION then return end
+
+  local life  = 1 - age / DURATION                      -- 1 -> 0
+  local pulse = 0.75 + 0.25 * math.cos(age * TAU / PULSE)
+  local pix   = {}
+
+  -- keep only the brightest value where lines overlap
+  local function plot(x, y, level)
+    local key = y * 1024 + x
+    if level > (pix[key] or 0) then pix[key] = level end
+  end
+
+  if age % HOLD == 0 then
+    new_shape(0.4 + 0.6 * life)                         -- shrinks as it fades
+  end
+
+  for i, w in ipairs(SHAPES) do
+    local prev
+    for x = X0, X1 do
+      local y = shape[i][x]
+
+      plot(x, y, w.level * pulse)
+      if prev then                                      -- close vertical gaps
+        local step = y > prev and 1 or -1
+        for gy = prev + step, y - step, step do
+          plot(x, gy, w.level * pulse * 0.7)
+        end
+      end
+      prev = y
+    end
+  end
+
+  -- random sparks
+  for _ = 1, math.floor(6 * life) do
+    local x = math.random(X0 + 1, X1 - 1)
+    local reach = math.floor(MAX_AMP * math.sin(math.pi * (x - X0) / (X1 - X0)))
+    plot(x, Y0 + math.random(-reach, reach), 0.5 + 0.5 * math.random())
+  end
+
+  for key, level in pairs(pix) do
+    local shade = math.floor(level * life * LEVELS + 0.5)
+    if shade > 0 then
+      pset(key % 1024, math.floor(key / 1024), DARK + shade)
+    end
+  end
+
+  age = age + 1
+  if age == 60 then age = 0 end
+end
+
+
+    zap()
+
     )lua");
 }
 
@@ -200,9 +287,6 @@ void system_t::run()
         // process TICK
         proton->call("TICK");
 
-        // triton icon
-        vdc->blit_sprite(sprite_pool[triton]);
-
         // hero
         sprite_pool[hero].flip_x = hor_flip;
         sprite_pool[hero].flip_y = ver_flip;
@@ -211,19 +295,19 @@ void system_t::run()
         vdc->blit_sprite(sprite_pool[hero]);
 
         // 46
-        vdc->text(141 + 0,  102, "t", 0x05);
-        vdc->text(141 + 7,  102, "r", 0x05);
-        vdc->text(141 + 13, 102, "i", 0x05);
-        vdc->text(141 + 18, 102, "t", 0x05);
-        vdc->text(141 + 25, 102, "o", 0x05);
-        vdc->text(141 + 32, 102, "n", 0x05);
+        vdc->text(138 + 0,  110, "S", 0x28);
+        vdc->text(138 + 7,  110, "C", 0x28);
+        vdc->text(138 + 14, 110, "O", 0x28);
+        vdc->text(138 + 21, 110, "R", 0x28);
+        vdc->text(138 + 28, 110, "C", 0x28);
+        vdc->text(138 + 35, 110, "H", 0x28);
         // 09
-        vdc->text(141 + 0,  101, "t", 0x0b);
-        vdc->text(141 + 7,  101, "r", 0x0b);
-        vdc->text(141 + 13, 101, "i", 0x0b);
-        vdc->text(141 + 18, 101, "t", 0x0b);
-        vdc->text(141 + 25, 101, "o", 0x0b);
-        vdc->text(141 + 32, 101, "n", 0x0b);
+        vdc->text(138 + 0,  109, "S", 0x84);
+        vdc->text(138 + 7,  109, "C", 0x84);
+        vdc->text(138 + 14, 109, "O", 0x84);
+        vdc->text(138 + 21, 109, "R", 0x84);
+        vdc->text(138 + 28, 109, "C", 0x84);
+        vdc->text(138 + 35, 109, "H", 0x84);
 
 		// Time measurement
 		stats->start_idle_time();
