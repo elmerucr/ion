@@ -54,7 +54,7 @@ system_t::~system_t()
     delete hud;
     delete host;
 
-	std::printf("[triton] %.2f seconds running time\n", (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
+	std::printf("[%s] %.2f seconds running time\n", APP_NAME, (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
 }
 
 void system_t::reset()
