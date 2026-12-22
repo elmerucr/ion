@@ -1,4 +1,4 @@
-# triton
+# ION
 
 ![icon](./docs/triton_96x96.png)
 

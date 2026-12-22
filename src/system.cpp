@@ -294,20 +294,14 @@ void system_t::run()
         sprite_pool[hero].double_y = ver_double;
         vdc->blit_sprite(sprite_pool[hero]);
 
-        // 46
-        vdc->text(138 + 0,  110, "S", 0x28);
-        vdc->text(138 + 7,  110, "C", 0x28);
-        vdc->text(138 + 14, 110, "O", 0x28);
-        vdc->text(138 + 21, 110, "R", 0x28);
-        vdc->text(138 + 28, 110, "C", 0x28);
-        vdc->text(138 + 35, 110, "H", 0x28);
-        // 09
-        vdc->text(138 + 0,  109, "S", 0x84);
-        vdc->text(138 + 7,  109, "C", 0x84);
-        vdc->text(138 + 14, 109, "O", 0x84);
-        vdc->text(138 + 21, 109, "R", 0x84);
-        vdc->text(138 + 28, 109, "C", 0x84);
-        vdc->text(138 + 35, 109, "H", 0x84);
+        //
+        vdc->text(129, 110, "I", 0x8a);
+        vdc->text(156, 110, "O", 0x8a);
+        vdc->text(183, 110, "N", 0x8a);
+        //
+        vdc->text(129, 109, "I", 0x84);
+        vdc->text(156, 109, "O", 0x84);
+        vdc->text(183, 109, "N", 0x84);
 
 		// Time measurement
 		stats->start_idle_time();

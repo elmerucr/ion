@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// common.hpp (triton)
+// common.hpp (ion)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------
 // Version information
 // ---------------------------------------------------------------------
-constexpr const char *APP_NAME = "triton";
+constexpr const char *APP_NAME = "ion";
 constexpr const char *APP_YEAR = "2026";
 constexpr const char *APP_DATE = "1221";
 

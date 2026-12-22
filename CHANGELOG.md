@@ -1,8 +1,7 @@
 ## Version ...
 
-* 20261219 app renamed to triton
-* 20261211 app renamed to citric
-* 20261209 app renamed from hydra to punch, nerve class renamed to proton
+* 20261222 after several renames app name landing on 'ion'
+* 20261209 nerve class renamed to proton
 * 20261205 vdc: sprite color_overrride, addition of 4x8 font and first version of text(...)
 * 20261201 compiles with SDL 3.4.22
 * 20261201 vdc / system: automated sprite loading with a renewed binary format
