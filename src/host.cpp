@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// host.cpp (triton)
+// host.cpp (ion)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -44,8 +44,8 @@ host_t::host_t(system_t *owner)
     : sys(owner)
     , video_window(nullptr)
     , video_renderer(nullptr)
-    , video_triton_texture(nullptr)
-    , video_triton_texture_bytes_per_pixel(4)
+    , video_ion_texture(nullptr)
+    , video_ion_texture_bytes_per_pixel(4)
     , video_scanlines(true)
     , video_scanlines_alpha(0xaa)
     , video_blend_lut{}
@@ -189,21 +189,21 @@ bool host_t::video_init()
 
     SDL_HideCursor();
 
-    video_triton_texture = SDL_CreateTexture(
+    video_ion_texture = SDL_CreateTexture(
         video_renderer,
         SDL_PIXELFORMAT_ARGB8888,
         SDL_TEXTUREACCESS_STREAMING,
         PIXELS_PER_SCANLINE,
         2 * SCANLINES
     );
-    if (!video_triton_texture) {
+    if (!video_ion_texture) {
         std::cerr << "SDL_CreateTexture failed: " << SDL_GetError() << "\n";
         video_shutdown();
         return false;
     }
-    video_triton_texture_bytes_per_pixel = static_cast<uint8_t>(SDL_BITSPERPIXEL(video_triton_texture->format) >> 3);
-    SDL_SetTextureScaleMode(video_triton_texture, SDL_SCALEMODE_PIXELART);
-    SDL_SetTextureBlendMode(video_triton_texture, SDL_BLENDMODE_ADD);
+    video_ion_texture_bytes_per_pixel = static_cast<uint8_t>(SDL_BITSPERPIXEL(video_ion_texture->format) >> 3);
+    SDL_SetTextureScaleMode(video_ion_texture, SDL_SCALEMODE_PIXELART);
+    SDL_SetTextureBlendMode(video_ion_texture, SDL_BLENDMODE_ADD);
 
     video_hud_texture = SDL_CreateTexture(
         video_renderer,
@@ -224,9 +224,9 @@ void host_t::video_shutdown()
         SDL_DestroyTexture(video_hud_texture);
         video_hud_texture = nullptr;
     }
-    if (video_triton_texture) {
-        SDL_DestroyTexture(video_triton_texture);
-        video_triton_texture = nullptr;
+    if (video_ion_texture) {
+        SDL_DestroyTexture(video_ion_texture);
+        video_ion_texture = nullptr;
     }
     if (video_renderer) {
         SDL_DestroyRenderer(video_renderer);
@@ -331,7 +331,7 @@ bool host_t::key_released(input_key_t key) const
 
 void host_t::video_update_screen(const uint8_t *buffer)
 {
-    if (!video_renderer || !video_triton_texture) {
+    if (!video_renderer || !video_ion_texture) {
         return;
     }
 
@@ -341,8 +341,8 @@ void host_t::video_update_screen(const uint8_t *buffer)
     void *pixels = nullptr;
     int pitch = 0;
 
-    if (SDL_LockTexture(video_triton_texture, nullptr, &pixels, &pitch)) {
-        const int stride = pitch / video_triton_texture_bytes_per_pixel;
+    if (SDL_LockTexture(video_ion_texture, nullptr, &pixels, &pitch)) {
+        const int stride = pitch / video_ion_texture_bytes_per_pixel;
         const int row_advance = (stride * 2) - PIXELS_PER_SCANLINE;
 
         const uint8_t *cur_pix_src = buffer;
@@ -376,10 +376,10 @@ void host_t::video_update_screen(const uint8_t *buffer)
             }
         }
 
-        SDL_UnlockTexture(video_triton_texture);
+        SDL_UnlockTexture(video_ion_texture);
     }
 
-    SDL_RenderTexture(video_renderer, video_triton_texture, nullptr, nullptr);
+    SDL_RenderTexture(video_renderer, video_ion_texture, nullptr, nullptr);
 
     if (video_hud) {
         sys->hud->redraw();

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// system.hpp (triton)
+// system.hpp (ion)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -32,7 +32,7 @@ private:
     int next_sprite{};
     int font_cbm_8x8;
     int font_4x8;
-    int triton;
+    int ion;
     int hero;
 
 public:
@@ -49,7 +49,7 @@ public:
 	sound_ic     *sound;
     stats_t      *stats;
     storage_t    *storage;
-    triton_timer timers[4];
+    ion_timer timers[4];
     vdc_t        *vdc;
 
     void reset();

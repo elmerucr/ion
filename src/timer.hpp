@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------
-// timer.hpp (triton)
+// timer.hpp (ion)
 //
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
@@ -10,7 +10,7 @@
 #include <cstdint>
 #include "common.hpp"
 
-class triton_timer {
+class ion_timer {
 private:
     static constexpr int64_t cycles_per_minute = 60LL * SID_CLOCK_SPEED;
 
