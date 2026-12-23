@@ -18,6 +18,7 @@ private:
 
     static int l_line(lua_State *L);
     static int l_pset(lua_State *L);
+    static int l_text(lua_State *L);
 
     void init();
     void shutdown();

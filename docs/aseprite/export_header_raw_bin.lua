@@ -3,8 +3,8 @@
 -- Header Byte Layout (16 bytes total):
 -- Offset | Size  | Type          | Description
 -- -------+-------+---------------+-------------------------------------------------
--- 0x00   | 6     | char[6]       | Magic signature in ASCII ("triton")
--- 0x06   | 2     | uint8_t[2]    | Reserved / zero padding
+-- 0x00   | 3     | char[3]       | Magic signature in ASCII ("ion")
+-- 0x03   | 5     | uint8_t[5]    | Reserved / zero padding
 -- 0x08   | 2     | uint16_t (BE) | Canvas width (0-512)
 -- 0x0a   | 2     | uint16_t (BE) | Canvas height (0-512)
 -- 0x0c   | 1     | uint8_t       | Number of frames/tiles (0-255)
@@ -48,7 +48,7 @@ if palette and #palette < 256 then
   if choice ~= 1 then return end
 end
 
-local dlg = Dialog("Export Triton Strip Binary")
+local dlg = Dialog("Export Ion Strip Binary")
 dlg:file{ id="filepath", label="Save As:", save=true, filetypes={"bin", "raw"} }
 dlg:button{ id="ok", text="Export", focus=true }
 dlg:button{ id="cancel", text="Cancel" }
@@ -62,13 +62,13 @@ if not file then
 end
 
 -- 16-byte header:
---   0x00..0x05: "triton" (6 bytes)
---   0x06..0x07: zero padding (2 bytes)
+--   0x00..0x02: "ion" (3 bytes)
+--   0x03..0x07: zero padding (5 bytes)
 --   0x08..0x09: big-endian uint16 width (2 bytes)
 --   0x0a..0x0b: big-endian uint16 height (2 bytes)
 --   0x0c:       uint8 frame count (1 byte)
 --   0x0d..0x0f: zero padding (3 bytes)
-local header = "triton\0\0" .. string.pack(">I2I2B", width, height, frameCount) .. "\0\0\0"
+local header = "ion\0\0\0\0\0" .. string.pack(">I2I2B", width, height, frameCount) .. "\0\0\0"
 local chunks = { header }
 
 for _, frame in ipairs(sprite.frames) do

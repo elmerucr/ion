@@ -63,12 +63,9 @@ bool storage_t::load_sprite(sprite_t &sprite, std::span<const uint8_t> blob)
     }
 
     if (
-        blob[0] != 't' ||
-        blob[1] != 'r' ||
-        blob[2] != 'i' ||
-        blob[3] != 't' ||
-        blob[4] != 'o' ||
-        blob[5] != 'n'
+        blob[0] != 'i' ||
+        blob[1] != 'o' ||
+        blob[2] != 'n'
     ) {
         return false;
     }

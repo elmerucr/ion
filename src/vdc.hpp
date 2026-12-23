@@ -144,7 +144,7 @@ public:
     // font explanation to be done...
     // to be done...
     void set_font(const sprite_t &f) { font = f; }
-    void text(int16_t x, int16_t y, const char *str, uint8_t tint = 0);
+    void text(int16_t x, int16_t y, const char *str, uint8_t tint);
 };
 
 #endif // VDC_HPP

@@ -52,28 +52,31 @@ host_t::host_t(system_t *owner)
     , key_current{}
     , key_previous{}
 {
-    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
-        std::cerr << "[SDL] SDL_Init failed: " << SDL_GetError() << "\n";
-    }
-
 	std::printf("[SDL] Version %i.%i.%i\n", SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION);
 
-	const char *base_path = SDL_GetBasePath();
-    if (base_path) {
-	    std::printf("[SDL] Base path is: %s\n", base_path);
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        std::cerr << "[SDL] Init video failed: " << SDL_GetError() << "\n";
     }
-	//SDL_free(base_path);
-    audio_init();
+
+    if (!SDL_Init(SDL_INIT_AUDIO)) {
+        std::cerr << "[SDL] Init audio failed: " << SDL_GetError() << "\n";
+    }
+
     video_init();
+    audio_init();
 }
 
 host_t::~host_t()
 {
-    video_shutdown();
     audio_cleanup();
+    video_shutdown();
 
     if (SDL_WasInit(SDL_INIT_VIDEO)) {
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
+    }
+
+    if (SDL_WasInit(SDL_INIT_AUDIO)) {
+        SDL_QuitSubSystem(SDL_INIT_AUDIO);
     }
 }
 

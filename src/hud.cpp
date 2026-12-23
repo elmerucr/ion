@@ -10,19 +10,23 @@
 
 #include "hud.hpp"
 #include "fonts.hpp"
+#include "stats.hpp"
+#include "system.hpp"
 
 hud_t::hud_t(system_t *system) : sys(system)
 {
     chars.fill(0x00);
     //colors.fill(0x0c);
-
-    printf(16, 7, 0xc8, 32, "%s version %s.%s\ndebug hud", APP_NAME, APP_YEAR, APP_DATE);
 }
 
 void hud_t::redraw()
 {
     constexpr uint32_t BACKGROUND = 0x80000000;     // translucent black, as before
     constexpr int FONT_HEADER = 16;                 // bytes before the first glyph
+
+    printf(0, 0, 0xc8, 32, "%s version %s.%s\n\ndebug information", APP_NAME, APP_YEAR, APP_DATE);
+
+    printf(0, 4, 0xc8, 50, "%s", sys->stats->summary());
 
     const uint8_t *glyphs = font_cbm_8x8_data + FONT_HEADER;
     uint32_t *base = buffer.data();

@@ -43,6 +43,21 @@ int proton_t::l_pset(lua_State *L)
     return 0;
 }
 
+int proton_t::l_text(lua_State *L)
+{
+    auto *sys = static_cast<system_t *>(lua_touserdata(L, lua_upvalueindex(1)));
+    if (!sys) return 0;
+
+    const int16_t x = static_cast<int16_t>(luaL_checkinteger(L, 1));
+    const int16_t y = static_cast<int16_t>(luaL_checkinteger(L, 2));
+    const char *str = static_cast<const char *>(luaL_checkstring(L, 3));
+    const uint8_t tint = static_cast<uint8_t>(luaL_checkinteger(L, 4));
+
+    sys->vdc->text(x, y, str, tint);
+
+    return 0;
+}
+
 namespace {
 
 void open_safe_libs(lua_State *L)
@@ -106,6 +121,10 @@ void proton_t::init()
     lua_pushlightuserdata(L, sys);
     lua_pushcclosure(L, l_pset, 1);
     lua_setglobal(L, "pset");
+
+    lua_pushlightuserdata(L, sys);
+    lua_pushcclosure(L, l_text, 1);
+    lua_setglobal(L, "text");
 }
 
 void proton_t::reset()

@@ -32,7 +32,6 @@ private:
     int next_sprite{};
     int font_cbm_8x8;
     int font_4x8;
-    int ion;
     int hero;
 
 public:
