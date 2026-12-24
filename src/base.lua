@@ -1,25 +1,25 @@
 -- This is a somewhat artificial way to init a few sprites
-font_cbm_8x8 = 0
-font_4x8 = 1
-hero = 2
+local font_cbm_8x8 = 0
+local font_4x8 = 1
+local hero = 2
 
 -- The name "TICK" is inspired by the standard callback functions
 -- of TIC-80
 function TICK()
   draw_zap()
-  text(132, 109, "I  O  N", 0x87)
+  text(140, 109, "I O N", 0x87)
 end
 
-local X0, X1, Y0   = 124, 195, 90
+local X0, X1, Y0   = 128, 191, 90
 
 -- Electricity wave between (...,...) and (...,...)
 -- zap()      : start (or restart) the effect
 -- draw_zap() : call once per frame (60 FPS), after clearing the screen
-local MAX_AMP      = 42
+local MAX_AMP      = 32
 local DARK, LEVELS = 0x80, 15        -- colors 0xa0 .. 0xaf
-local DURATION     = 120              -- frames 2.0s
+local DURATION     = 120             -- frames 2.0s
 local PULSE        = 8               -- frames per pulse (7.5 Hz)
-local HOLD         = 6                 -- frames per wave shape (10 Hz)
+local HOLD         = 6               -- frames per wave shape (10 Hz)
 local TAU          = 2 * math.pi
 
 -- amp: pixels, cycles: waves across span, a new random shape every HOLD frames

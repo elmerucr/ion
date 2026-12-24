@@ -1,6 +1,4 @@
-# ION
-
-![icon](./docs/ion_76x76.png)
+![icon](./docs/_ion_512x512.png)
 
 ## Introduction
 
