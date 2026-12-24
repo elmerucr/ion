@@ -35,6 +35,7 @@ enum class input_key_t : uint8_t {
     h,
     x,
     y,
+    p,
     q,
     r,
     s,
@@ -85,6 +86,8 @@ private:
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_suppressed{};
     void events_handle_drop_file(const char *path);
 
+    void save_screenshot();
+
 public:
     explicit host_t(system_t *sys);
     ~host_t();
@@ -113,6 +116,9 @@ public:
     bool key_down(input_key_t key) const;
     bool key_pressed(input_key_t key) const;
     bool key_released(input_key_t key) const;
+
+
+	char *home;
 };
 
 #endif // HOST_HPP

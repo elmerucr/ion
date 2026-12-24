@@ -1,5 +1,6 @@
 ## Version ...
 
+* 20261224 screenshots in homedir on <alt+p>
 * 20261222 after several renames app name landing on 'ion'
 * 20261209 nerve class renamed to proton
 * 20261205 vdc: sprite color_overrride, addition of 4x8 font and first version of text(...)

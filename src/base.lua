@@ -10,13 +10,9 @@ function TICK()
   text(132, 109, "I  O  N", 0x87)
 end
 
--- Electricity wave between (...,...) and (...,...)
--- zap()      : start (or restart) the effect
--- draw_zap() : call once per frame (60 FPS), after clearing the screen
-
 local X0, X1, Y0   = 124, 195, 90
 
--- Electricity wave between (150,90) and (170,90)
+-- Electricity wave between (...,...) and (...,...)
 -- zap()      : start (or restart) the effect
 -- draw_zap() : call once per frame (60 FPS), after clearing the screen
 local MAX_AMP      = 42

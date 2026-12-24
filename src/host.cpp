@@ -12,12 +12,16 @@
 #include <cstdio>
 #include <filesystem>
 #include <vector>
+#include <unistd.h>
 
 #include "host.hpp"
 #include "hud.hpp"
 #include "common.hpp"
 #include "storage.hpp"
 #include "system.hpp"
+
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
 
 namespace {
 
@@ -61,6 +65,17 @@ host_t::host_t(system_t *owner)
     if (!SDL_Init(SDL_INIT_AUDIO)) {
         std::cerr << "[SDL] Init audio failed: " << SDL_GetError() << "\n";
     }
+
+#if defined(__APPLE__)
+	home = getenv("HOME");
+	printf("[host] User homedir is: %s\n", home);
+#elif defined(__linux)
+	home = getenv("HOME");
+	printf("[host] User homedir is: %s\n", home);
+#else
+	home = getenv("HOME");
+//#   error "Unknown compiler"
+#endif
 
     video_init();
     audio_init();
@@ -278,6 +293,7 @@ enum events_output_state host_t::events_process_events()
         raw[key_index(input_key_t::f)]     = s[SDL_SCANCODE_F];
         raw[key_index(input_key_t::v)]     = s[SDL_SCANCODE_V];
         raw[key_index(input_key_t::h)]     = s[SDL_SCANCODE_H];
+        raw[key_index(input_key_t::p)]     = s[SDL_SCANCODE_P];
         raw[key_index(input_key_t::q)]     = s[SDL_SCANCODE_Q];
         raw[key_index(input_key_t::r)]     = s[SDL_SCANCODE_R];
         raw[key_index(input_key_t::s)]     = s[SDL_SCANCODE_S];
@@ -307,6 +323,7 @@ enum events_output_state host_t::events_process_events()
         if (key_pressed(input_key_t::a)) { video_change_contrast(); consume(input_key_t::a); }
         if (key_pressed(input_key_t::d)) { video_change_scanlines_alpha(); consume(input_key_t::d); }
         if (key_pressed(input_key_t::f)) { video_toggle_fullscreen(); consume(input_key_t::f); }
+        if (key_pressed(input_key_t::p)) { save_screenshot();  consume(input_key_t::p); }
         if (key_pressed(input_key_t::q)) { return_value = QUIT_EVENT;  consume(input_key_t::q); }
         if (key_pressed(input_key_t::r)) { sys->reset();               consume(input_key_t::r); }
         if (key_pressed(input_key_t::s)) { video_scanlines = !video_scanlines; consume(input_key_t::s); }
@@ -551,4 +568,26 @@ void host_t::audio_cleanup()
 {
 	printf("[SDL] cleanup audio\n");
 	if (audio_stream) SDL_PauseAudioStreamDevice(audio_stream);
+}
+
+void host_t::save_screenshot()
+{
+	time_t rawtime = time(NULL);
+	struct tm *timeinfo = localtime(&rawtime); // or gmtime for UTC
+	char buffer[34]; // 33 characters + 1 for null terminator
+	strftime(buffer, sizeof(buffer), "ion_screenshot_%Y%m%d%H%M%S.png", timeinfo);
+
+    uint8_t b[PIXELS_PER_SCANLINE * SCANLINES * 4];
+
+    for (int i = 0; i < (PIXELS_PER_SCANLINE * SCANLINES); i++) {
+        uint32_t color = palette[sys->vdc->buffer[i]];
+        b[i * 4 + 0] = (color >> 16) & 0xff; // R
+        b[i * 4 + 1] = (color >> 8)  & 0xff; // G
+        b[i * 4 + 2] = color & 0xff;         // B
+        b[i * 4 + 3] = 0xff;                 // A
+    }
+
+	// write png
+	chdir(home);
+	stbi_write_png(buffer, PIXELS_PER_SCANLINE, SCANLINES, 4, (void *)b, 4 * PIXELS_PER_SCANLINE);
 }
