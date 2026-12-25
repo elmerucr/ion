@@ -21,10 +21,11 @@ hud_t::hud_t(system_t *system) : sys(system)
 
 void hud_t::redraw()
 {
-    constexpr uint32_t BACKGROUND = 0x80000000;     // translucent black, as before
+    constexpr uint32_t BACKGROUND = (palette[0xc2] & 0x7fffffff);
+    //constexpr uint32_t BACKGROUND = 0x80000000;     // translucent black, as before
     constexpr int FONT_HEADER = 16;                 // bytes before the first glyph
 
-    printf(0, 0, 0xc8, 32, "%s version %s.%s\n\ndebug information", APP_NAME, APP_YEAR, APP_DATE);
+    printf(0, 0, 0xc8, 32, "%s version %s.%s\n\ndebug screen", APP_NAME, APP_YEAR, APP_DATE);
 
     printf(0, 4, 0xc8, 50, "%s", sys->stats->summary());
 

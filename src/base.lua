@@ -1,23 +1,33 @@
 -- This is a somewhat artificial way to init a few sprites
-local font_cbm_8x8 = 0
-local font_4x8 = 1
-local hero = 2
+-- local font_cbm_8x8 = 0
+-- local font_4x8 = 1
+-- local hero = 2
 
--- The name "TICK" is inspired by the standard callback functions
--- of TIC-80
-function TICK()
-  draw_zap()
+local looping, finished, booting = true, false, false
+local message                                   -- last cart error, shown until the next reset
+
+function on_cart_inserted() looping = false end -- idempotent: a second insert changes nothing
+function on_cart_error(msg) message = msg end
+
+function tick()
+  bolt_draw()
   text(140, 109, "I O N", 0x87)
+
+  if message then text(8, 164, message:sub(1, 78), 0x2f) end   -- choose your error color
+
+  if finished and not booting then
+    booting = true
+    cart_boot()                                 -- C++ records a request and acts at the top of the next frame
+  end
 end
 
+-- bolt_reset() : start or reset the effect
+-- bolt_draw()  : call once per frame (60 FPS), after clearing the screen
 local X0, X1, Y0   = 128, 191, 90
-
--- Electricity wave between (...,...) and (...,...)
--- zap()      : start (or restart) the effect
--- draw_zap() : call once per frame (60 FPS), after clearing the screen
 local MAX_AMP      = 32
-local DARK, LEVELS = 0x80, 15        -- colors 0xa0 .. 0xaf
-local DURATION     = 120             -- frames 2.0s
+local DARK, LEVELS = 0x80, 15
+local DURATION     = 120             -- frames max of 2.0s
+local LOOP_FRAMES  = 60
 local PULSE        = 8               -- frames per pulse (7.5 Hz)
 local HOLD         = 6               -- frames per wave shape (10 Hz)
 local TAU          = 2 * math.pi
@@ -30,10 +40,10 @@ local SHAPES = {
   { amp =  3, cycles = 3.5, level = 0.40 },
 }
 
-local age = DURATION                 -- inactive until zap()
+local age = DURATION                 -- inactive until bolt_reset()
 local shape = {}                     -- held y positions per wave
 
-function zap()
+function bolt_reset()
   age = 0
 end
 
@@ -53,18 +63,18 @@ local function new_shape(size)
   end
 end
 
-function draw_zap()
+-- keep only the brightest value where lines overlap
+local function plot(x, y, level, pix)
+  local key = y * 1024 + x
+  if level > (pix[key] or 0) then pix[key] = level end
+end
+
+function bolt_draw()
   if age >= DURATION then return end
 
   local life  = 1 - age / DURATION                      -- 1 -> 0
   local pulse = 0.75 + 0.25 * math.cos(age * TAU / PULSE)
   local pix   = {}
-
-  -- keep only the brightest value where lines overlap
-  local function plot(x, y, level)
-    local key = y * 1024 + x
-    if level > (pix[key] or 0) then pix[key] = level end
-  end
 
   if age % HOLD == 0 then
     new_shape(0.4 + 0.6 * life)                         -- shrinks as it fades
@@ -75,11 +85,11 @@ function draw_zap()
     for x = X0, X1 do
       local y = shape[i][x]
 
-      plot(x, y, w.level * pulse)
+      plot(x, y, w.level * pulse, pix)
       if prev then                                      -- close vertical gaps
         local step = y > prev and 1 or -1
         for gy = prev + step, y - step, step do
-          plot(x, gy, w.level * pulse * 0.7)
+          plot(x, gy, w.level * pulse * 0.7, pix)
         end
       end
       prev = y
@@ -90,7 +100,7 @@ function draw_zap()
   for _ = 1, math.floor(6 * life) do
     local x = math.random(X0 + 1, X1 - 1)
     local reach = math.floor(MAX_AMP * math.sin(math.pi * (x - X0) / (X1 - X0)))
-    plot(x, Y0 + math.random(-reach, reach), 0.5 + 0.5 * math.random())
+    plot(x, Y0 + math.random(-reach, reach), 0.5 + 0.5 * math.random(), pix)
   end
 
   for key, level in pairs(pix) do
@@ -101,8 +111,13 @@ function draw_zap()
   end
 
   age = age + 1
-  if age == 60 then age = 0 end
+
+  if looping then
+    if age == LOOP_FRAMES then age = 0 end
+  elseif age >= DURATION then
+    finished = true
+  end
+
 end
 
--- start zap
-zap()
+bolt_reset()

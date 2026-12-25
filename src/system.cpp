@@ -182,8 +182,8 @@ void system_t::run()
         sprite_pool[hero].double_y = ver_double;
         vdc->blit_sprite(sprite_pool[hero]);
 
-        // process TICK
-        proton->call("TICK");
+        // process tick
+        proton->call("tick");
 
 		// Time measurement
 		stats->start_idle_time();
