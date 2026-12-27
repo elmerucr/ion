@@ -25,9 +25,24 @@ void hud_t::redraw()
     //constexpr uint32_t BACKGROUND = 0x80000000;     // translucent black, as before
     constexpr int FONT_HEADER = 16;                 // bytes before the first glyph
 
-    printf(0, 0, 0xc8, 32, "%s version %s.%s\n\ndebug screen", APP_NAME, APP_YEAR, APP_DATE);
+    printf(1, 1, 0xc8, 32, "%s version %s.%s\n\ndebug screen", APP_NAME, APP_YEAR, APP_DATE);
+    printf(1, 5, 0xc8, 50, "%s", sys->stats->summary());
 
-    printf(0, 4, 0xc8, 50, "%s", sys->stats->summary());
+    const int x_pos = 40;
+    const int y_pos = 9;
+    for (int y = 0; y < log.rows; y++) {
+        for (int x = 0; x < log.columns; x++) {
+            if (
+                ((x_pos + x) >= 0) &&
+                ((x_pos + x) < COLUMNS) &&
+                ((y_pos + y) >= 0) &&
+                ((y_pos + y) < ROWS)
+            ) {
+                chars[((y_pos + y) * COLUMNS) + (x_pos + x)] = log.chars[(y * log.columns) + x];
+                colors[((y_pos + y) * COLUMNS) + (x_pos + x)] = log.colors[(y * log.columns) + x];
+            }
+        }
+    }
 
     const uint8_t *glyphs = font_cbm_8x8_data + FONT_HEADER;
     uint32_t *base = buffer.data();

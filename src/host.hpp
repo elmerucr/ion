@@ -86,6 +86,11 @@ private:
     std::array<bool, static_cast<std::size_t>(input_key_t::count)> key_suppressed{};
     void events_handle_drop_file(const char *path);
 
+    const int notify_frames{90};        // 1.5s at 60Hz
+    int notify_frames_remaining{0};
+    std::string notification;
+
+    // other
     void save_screenshot();
 
 public:
@@ -117,6 +122,8 @@ public:
     bool key_pressed(input_key_t key) const;
     bool key_released(input_key_t key) const;
 
+    void notify(const char *s);
+    void notify_process();
 
 	char *home;
 };

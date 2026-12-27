@@ -4,13 +4,14 @@
 // Copyright © 2026 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
 
-#include <iostream>
-#include <thread>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <format>
+#include <iostream>
+#include <thread>
 #include <vector>
 #include <unistd.h>
 
@@ -323,10 +324,25 @@ enum events_output_state host_t::events_process_events()
         if (key_pressed(input_key_t::a)) { video_change_contrast(); consume(input_key_t::a); }
         if (key_pressed(input_key_t::d)) { video_change_scanlines_alpha(); consume(input_key_t::d); }
         if (key_pressed(input_key_t::f)) { video_toggle_fullscreen(); consume(input_key_t::f); }
-        if (key_pressed(input_key_t::p)) { save_screenshot();  consume(input_key_t::p); }
+        if (key_pressed(input_key_t::p)) {
+            save_screenshot();
+            consume(input_key_t::p);
+        }
         if (key_pressed(input_key_t::q)) { return_value = QUIT_EVENT;  consume(input_key_t::q); }
-        if (key_pressed(input_key_t::r)) { sys->reset();               consume(input_key_t::r); }
-        if (key_pressed(input_key_t::s)) { video_scanlines = !video_scanlines; consume(input_key_t::s); }
+        if (key_pressed(input_key_t::r)) {
+            sys->reset();
+            consume(input_key_t::r);
+            notify("resetting");
+        }
+        if (key_pressed(input_key_t::s)) {
+            video_scanlines = !video_scanlines;
+            consume(input_key_t::s);
+            if (video_scanlines) {
+                notify("scanlines on");
+            } else {
+                notify("scanlines off");
+            }
+        }
     }
 
     return return_value;
@@ -590,4 +606,21 @@ void host_t::save_screenshot()
 	// write png
 	chdir(home);
 	stbi_write_png(buffer, PIXELS_PER_SCANLINE, SCANLINES, 4, (void *)b, 4 * PIXELS_PER_SCANLINE);
+    notify(buffer);
+}
+
+void host_t::notify(const char *s)
+{
+    notify_frames_remaining = notify_frames;
+    notification = std::format("{} ({})", APP_NAME, s);
+    SDL_SetWindowTitle(video_window, notification.c_str());
+}
+
+void host_t::notify_process()
+{
+    if (!notify_frames_remaining) return;
+    notify_frames_remaining--;
+    if (notify_frames_remaining == 0) {
+        SDL_SetWindowTitle(video_window, APP_NAME);
+    }
 }

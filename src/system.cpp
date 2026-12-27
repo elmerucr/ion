@@ -210,6 +210,8 @@ void system_t::run()
 
         host->video_update_screen(vdc->buffer.data());
 
+        host->notify_process();
+
 		stats->start_core_time();
 
 		stats->process_parameters();
