@@ -57,7 +57,7 @@ host_t::host_t(system_t *owner)
     , key_current{}
     , key_previous{}
 {
-	std::printf("[SDL] Version %i.%i.%i\n", SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION);
+	sys->msg("[SDL] Version %i.%i.%i\n", SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_MICRO_VERSION);
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << "[SDL] Init video failed: " << SDL_GetError() << "\n";
@@ -69,10 +69,10 @@ host_t::host_t(system_t *owner)
 
 #if defined(__APPLE__)
 	home = getenv("HOME");
-	printf("[host] User homedir is: %s\n", home);
+	sys->msg("[host] User homedir is: %s\n", home);
 #elif defined(__linux)
 	home = getenv("HOME");
-	printf("[host] User homedir is: %s\n", home);
+	sys->msg("[host] User homedir is: %s\n", home);
 #else
 	home = getenv("HOME");
 //#   error "Unknown compiler"
@@ -112,11 +112,11 @@ bool host_t::video_init()
 
     // print the list of video backends
     int num_video_drivers = SDL_GetNumVideoDrivers();
-    printf("[SDL] Display %d video backend(s) compiled into SDL: ", num_video_drivers);
+    sys->msg("[SDL] Display %d video backend(s) compiled into SDL: ", num_video_drivers);
     for (int i=0; i<num_video_drivers; i++) {
-        printf(" \'%s\' ", SDL_GetVideoDriver(i));
+        sys->msg(" \'%s\' ", SDL_GetVideoDriver(i));
     }
-    printf("\n[SDL] Display now using backend '%s'\n", SDL_GetCurrentVideoDriver());
+    sys->msg("\n[SDL] Display now using backend '%s'\n", SDL_GetCurrentVideoDriver());
 
     // Choose an integer window scale from the desktop size. If SDL can't tell
     // us (no display, init failure, odd backend), fall back to a fixed scale.
@@ -125,13 +125,13 @@ bool host_t::video_init()
 
     int num_displays = 0;
     SDL_DisplayID *displays = SDL_GetDisplays(&num_displays);
-    std::printf("[SDL] Number of displays: %i\n", num_displays);
+    sys->msg("[SDL] Number of displays: %i\n", num_displays);
 
     const SDL_DisplayMode *mode =
         (displays && num_displays > 0) ? SDL_GetDesktopDisplayMode(displays[0]) : nullptr;
 
     if (mode && mode->w > 0 && mode->h > 0) {
-        std::printf("[SDL] Desktop display mode: %ix%i\n", mode->w, mode->h);
+        sys->msg("[SDL] Desktop display mode: %ix%i\n", mode->w, mode->h);
         if ((SCANLINES * mode->w / mode->h) > PIXELS_PER_SCANLINE) {
             // display is wider than aspect ratio
             video_scaling = mode->h / SCANLINES;
@@ -141,12 +141,12 @@ bool host_t::video_init()
             if ((mode->w % PIXELS_PER_SCANLINE) == 0) video_scaling--;
         }
     } else {
-        std::printf("[SDL] No desktop display mode available (%s), using %ix scaling\n",
+        sys->msg("[SDL] No desktop display mode available (%s), using %ix scaling\n",
                     SDL_GetError(), DEFAULT_SCALING);
     }
     SDL_free(displays);                      // SDL_free(nullptr) is a no-op
     if (video_scaling < 1) video_scaling = 1;
-    printf("[SDL] Video scaling will be %i time%s\n", video_scaling, (video_scaling == 1) ? "" : "s");
+    sys->msg("[SDL] Video scaling will be %i time%s\n", video_scaling, (video_scaling == 1) ? "" : "s");
 
     video_window = SDL_CreateWindow(
         APP_NAME,
@@ -174,18 +174,18 @@ bool host_t::video_init()
         return false;
     }
 	if (video_renderer) {
-		std::printf("[SDL] Created a \"%s\" renderer\n", SDL_GetRendererName(video_renderer));
+		sys->msg("[SDL] Created a \"%s\" renderer\n", SDL_GetRendererName(video_renderer));
 	}
 
 	int w{}, h{};
 	SDL_GetRenderOutputSize(video_renderer, &w, &h);
-	printf("[SDL] Renderer outputs at %ix%i\n", w, h);
+	sys->msg("[SDL] Renderer outputs at %ix%i\n", w, h);
 
     int vsync_interval = 0;
     if (mode && mode->refresh_rate > 0.0f) {
         const int n = static_cast<int>(mode->refresh_rate / FPS + 0.5f);   // 60→1, 120→2, 180→3
         if (n >= 1 && std::fabs(mode->refresh_rate - n * FPS) < 0.6f * n) vsync_interval = n;
-        std::printf("[SDL] Display refresh rate is %.2f Hz\n", mode->refresh_rate);
+        sys->msg("[SDL] Display refresh rate is %.2f Hz\n", mode->refresh_rate);
     }
 
     int actual = 0;
@@ -197,7 +197,7 @@ bool host_t::video_init()
         actual = 0;
     }
     video_vsync = (actual >= 1);
-    std::printf(video_vsync ? "[SDL] vsync every %i frame(s)\n" : "[SDL] vsync is off, using software pacing\n", actual);
+    sys->msg(video_vsync ? "[SDL] vsync every %i frame(s)\n" : "[SDL] vsync is off, using software pacing\n", actual);
 
     SDL_SetRenderLogicalPresentation(
         video_renderer,
@@ -316,7 +316,7 @@ enum events_output_state host_t::events_process_events()
 
     if (key_pressed(input_key_t::f10)) {
         video_hud = !video_hud;
-        // std::printf("[hud] show: %s\n", video_hud ? "true" : "false");
+        sys->msg("[hud] show: %s\n", video_hud ? "true" : "false");
         consume(input_key_t::f10);
     }
 
@@ -332,15 +332,14 @@ enum events_output_state host_t::events_process_events()
         if (key_pressed(input_key_t::r)) {
             sys->reset();
             consume(input_key_t::r);
-            notify("resetting");
         }
         if (key_pressed(input_key_t::s)) {
             video_scanlines = !video_scanlines;
             consume(input_key_t::s);
             if (video_scanlines) {
-                notify("scanlines on");
+                sys->msg("[video] scanlines on\n");
             } else {
-                notify("scanlines off");
+                sys->msg("[video] scanlines off\n");
             }
         }
     }
@@ -469,14 +468,14 @@ bool is_zip_or_dir(const std::filesystem::path &p, bool &is_dir_out)
 void host_t::events_handle_drop_file(const char *path)
 {
     if (!path || *path == '\0') {
-        std::printf("[host] (empty path) is not a zip nor a directory\n");
+        sys->msg("[host] (empty path) is not a zip or a directory\n");
         return;
     }
 
     const std::filesystem::path fs_path(path);
     bool is_dir = false;
     if (!is_zip_or_dir(fs_path, is_dir)) {
-        std::printf("[host] %s is not a zip nor a directory\n", path);
+        sys->msg("[host] %s is not a zip or a directory\n", path);
         return;
     }
 
@@ -501,11 +500,11 @@ void host_t::audio_init()
 	 * Print the list of audio backends
 	 */
 	int numAudioDrivers = SDL_GetNumAudioDrivers();
-	printf("[SDL] audio backend(s): %d compiled into SDL: ", numAudioDrivers);
+	sys->msg("[SDL] audio backend(s): %d compiled into SDL: ", numAudioDrivers);
 	for (int i=0; i<numAudioDrivers; i++) {
-		printf(" \'%s\' ", SDL_GetAudioDriver(i));
+		sys->msg(" \'%s\' ", SDL_GetAudioDriver(i));
 	}
-	printf("\n");
+	sys->msg("\n");
 
 	/*
 	 * Ask for a small device buffer. This must be set before the device
@@ -539,17 +538,17 @@ void host_t::audio_init()
         return;
     }
 
-	printf("[SDL] audio now using backend '%s'\n", SDL_GetCurrentAudioDriver());
-	printf("[SDL] audio information / format:\n");
-	printf("[SDL]  frequency  : %d\n", audio_spec.freq);
-	printf("[SDL]  float      : %s\n", SDL_AUDIO_ISFLOAT(audio_spec.format) ? "yes" : "no");
-	printf("[SDL]  signed     : %s\n", SDL_AUDIO_ISSIGNED(audio_spec.format) ? "yes" : "no");
-	printf("[SDL]  big endian : %s\n", SDL_AUDIO_ISBIGENDIAN(audio_spec.format) ? "yes" : "no");
-	printf("[SDL]  bitsize    : %d\n", SDL_AUDIO_BITSIZE(audio_spec.format));
-	printf("[SDL]  channels   : %d\n", audio_spec.channels);
+	sys->msg("[SDL] audio now using backend '%s'\n", SDL_GetCurrentAudioDriver());
+	sys->msg("[SDL] audio information / format:\n");
+	sys->msg("[SDL]  frequency  : %d\n", audio_spec.freq);
+	sys->msg("[SDL]  float      : %s\n", SDL_AUDIO_ISFLOAT(audio_spec.format) ? "yes" : "no");
+	sys->msg("[SDL]  signed     : %s\n", SDL_AUDIO_ISSIGNED(audio_spec.format) ? "yes" : "no");
+	sys->msg("[SDL]  big endian : %s\n", SDL_AUDIO_ISBIGENDIAN(audio_spec.format) ? "yes" : "no");
+	sys->msg("[SDL]  bitsize    : %d\n", SDL_AUDIO_BITSIZE(audio_spec.format));
+	sys->msg("[SDL]  channels   : %d\n", audio_spec.channels);
 
-	printf("[SDL] audio is using %d bytes per sample per channel\n", audio_bytes_per_sample);
-	printf("[SDL] audio is using %f bytes per ms\n", audio_bytes_per_ms);
+	sys->msg("[SDL] audio is using %d bytes per sample per channel\n", audio_bytes_per_sample);
+	sys->msg("[SDL] audio is using %f bytes per ms\n", audio_bytes_per_ms);
 
 	/*
 	 * audio_spec above is what was requested for the stream, ask the
@@ -561,10 +560,10 @@ void host_t::audio_init()
 	if (SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(audio_stream), &device_spec, &device_frames) && device_spec.freq > 0) {
 		audio_device_frames = device_frames;
 		audio_device_ms = 1000.0 * device_frames / device_spec.freq;
-		printf("[SDL] audio device: %d Hz, %d channels, %d frames buffer = %.1f ms (requested %d frames)\n",
+		sys->msg("[SDL] audio device: %d Hz, %d channels, %d frames buffer = %.1f ms (requested %d frames)\n",
 			device_spec.freq, device_spec.channels, device_frames, audio_device_ms, AUDIO_DEVICE_SAMPLE_FRAMES);
 	} else {
-		printf("[SDL] audio device format unknown: %s\n", SDL_GetError());
+		sys->msg("[SDL] audio device format unknown: %s\n", SDL_GetError());
 	}
 
 	/*
@@ -576,13 +575,13 @@ void host_t::audio_init()
 	std::vector<uint8_t> silence(prefill_frames * frame_bytes, 0);	// zero bytes are silence in a float format
 	SDL_PutAudioStreamData(audio_stream, silence.data(), (int)silence.size());
 
-	printf("[SDL] start audio (%d ms prefill)\n", AUDIO_PREFILL_MS);
+	sys->msg("[SDL] start audio (%d ms prefill)\n", AUDIO_PREFILL_MS);
     SDL_ResumeAudioStreamDevice(audio_stream);
 }
 
 void host_t::audio_cleanup()
 {
-	printf("[SDL] cleanup audio\n");
+	sys->msg("[SDL] cleanup audio\n");
 	if (audio_stream) SDL_PauseAudioStreamDevice(audio_stream);
 }
 
@@ -606,21 +605,5 @@ void host_t::save_screenshot()
 	// write png
 	chdir(home);
 	stbi_write_png(buffer, PIXELS_PER_SCANLINE, SCANLINES, 4, (void *)b, 4 * PIXELS_PER_SCANLINE);
-    notify(buffer);
-}
-
-void host_t::notify(const char *s)
-{
-    notify_frames_remaining = notify_frames;
-    notification = std::format("{} ({})", APP_NAME, s);
-    SDL_SetWindowTitle(video_window, notification.c_str());
-}
-
-void host_t::notify_process()
-{
-    if (!notify_frames_remaining) return;
-    notify_frames_remaining--;
-    if (notify_frames_remaining == 0) {
-        SDL_SetWindowTitle(video_window, APP_NAME);
-    }
+    sys->msg("[host] saving %s\n", buffer);
 }

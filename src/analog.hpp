@@ -70,8 +70,12 @@ enum envelope_stages {
 	RELEASE
 };
 
+class system_t;
+
 class analog_ic {
 private:
+	system_t *sys;
+
 	uint8_t id;
 
 	int16_t old_buffer;
@@ -145,7 +149,7 @@ private:
 	uint8_t midi_value;
 
 public:
-	analog_ic(uint8_t no);
+	analog_ic(system_t *s, uint8_t no);
 	~analog_ic();
 	uint8_t read_byte(uint8_t address);
 	void write_byte(uint8_t address, uint8_t byte);

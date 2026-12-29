@@ -12,37 +12,42 @@
 #include "fonts.hpp"
 #include "stats.hpp"
 #include "system.hpp"
+#include "terminal.hpp"
 
 hud_t::hud_t(system_t *system) : sys(system)
 {
     chars.fill(0x00);
     //colors.fill(0x0c);
+
+    general_info = new terminal_t(78, 1);
+    general_info->clear();
+    general_info->printf("%s version %s.%s  -  debug screen", APP_NAME, APP_YEAR, APP_DATE);
+    copy_terminal(general_info, 1, 1);
+
+    stats = new terminal_t(78, 3);
+
+    terminal = new terminal_t(78, 35);
+    terminal->clear();
+}
+
+hud_t::~hud_t()
+{
+    delete terminal;
+    delete stats;
+    delete general_info;
 }
 
 void hud_t::redraw()
 {
-    constexpr uint32_t BACKGROUND = (palette[0xc2] & 0x7fffffff);
-    //constexpr uint32_t BACKGROUND = 0x80000000;     // translucent black, as before
+    constexpr uint32_t BACKGROUND = (palette[0x02] & 0x00ffffff) | 0x90000000;
     constexpr int FONT_HEADER = 16;                 // bytes before the first glyph
 
-    printf(1, 1, 0xc8, 32, "%s version %s.%s\n\ndebug screen", APP_NAME, APP_YEAR, APP_DATE);
-    printf(1, 5, 0xc8, 50, "%s", sys->stats->summary());
+    stats->clear();
+    stats->printf("%s", sys->stats->summary());
+    copy_terminal(stats, 1, 3);
+    //printf(1, 5, 0xca, 50, "%s", sys->stats->summary());
 
-    const int x_pos = 40;
-    const int y_pos = 9;
-    for (int y = 0; y < log.rows; y++) {
-        for (int x = 0; x < log.columns; x++) {
-            if (
-                ((x_pos + x) >= 0) &&
-                ((x_pos + x) < COLUMNS) &&
-                ((y_pos + y) >= 0) &&
-                ((y_pos + y) < ROWS)
-            ) {
-                chars[((y_pos + y) * COLUMNS) + (x_pos + x)] = log.chars[(y * log.columns) + x];
-                colors[((y_pos + y) * COLUMNS) + (x_pos + x)] = log.colors[(y * log.columns) + x];
-            }
-        }
-    }
+    copy_terminal(terminal, 1, 9);
 
     const uint8_t *glyphs = font_cbm_8x8_data + FONT_HEADER;
     uint32_t *base = buffer.data();
@@ -120,4 +125,21 @@ void hud_t::printf(int col, int row, uint8_t color, int width, const char *fmt, 
     }
 
     if (r < ROWS && c > col) pad_row();                      // last row written on
+}
+
+void hud_t::copy_terminal(terminal_t *t, int x_pos, int y_pos)
+{
+    for (int y = 0; y < t->rows; y++) {
+        for (int x = 0; x < t->columns; x++) {
+            if (
+                ((x_pos + x) >= 0) &&
+                ((x_pos + x) < COLUMNS) &&
+                ((y_pos + y) >= 0) &&
+                ((y_pos + y) < ROWS)
+            ) {
+                chars[((y_pos + y) * COLUMNS) + (x_pos + x)] = t->chars[(y * t->columns) + x];
+                colors[((y_pos + y) * COLUMNS) + (x_pos + x)] = t->colors[(y * t->columns) + x];
+            }
+        }
+    }
 }

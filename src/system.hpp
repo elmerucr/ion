@@ -8,6 +8,7 @@
 #define SYSTEM_HPP
 
 #include <chrono>
+#include <cstdarg>
 #include <cstdint>
 #include <vector>
 
@@ -42,14 +43,14 @@ public:
     // general data addressed by byte offsets (`0 .. RAM_SIZE - 1`).
     std::vector<uint8_t> ram;
 
-    host_t       *host;
-    hud_t        *hud;
-    proton_t     *proton;
-	sound_ic     *sound;
-    stats_t      *stats;
-    storage_t    *storage;
+    host_t       *host{};
+    hud_t        *hud{};
+    proton_t     *proton{};
+	sound_ic     *sound{};
+    stats_t      *stats{};
+    storage_t    *storage{};
     ion_timer timers[4];
-    vdc_t        *vdc;
+    vdc_t        *vdc{};
 
     void reset();
 
@@ -58,11 +59,12 @@ public:
     uint32_t alloc_ptr;
     uint32_t bump(uint32_t size, uint32_t align = 16);
 
-
     int sprite_get_handle() {
         if (next_sprite == sprite_pool.size()) return -1;
         return next_sprite++;
     }
+
+    int msg(const char *format, ...);
 };
 
 #endif // SYSTEM_HPP

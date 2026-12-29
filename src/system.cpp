@@ -16,6 +16,7 @@
 #include "rca.hpp"
 #include "stats.hpp"
 #include "storage.hpp"
+#include "terminal.hpp"
 #include "vdc.hpp"
 
 constexpr uint8_t hero_data[] = {
@@ -28,7 +29,7 @@ system_t::system_t() : ram (RAM_SIZE, 0)
 	system_start_time = std::chrono::steady_clock::now();
 
 	//printf("puncgh %i.%i (C)2026-%i elmerucr\n",
-	printf("%s %s.%s (C)%s elmerucr\n",
+	msg("%s %s.%s (C)%s elmerucr\n",
         APP_NAME,
 	    APP_YEAR,
 	    APP_DATE,
@@ -51,18 +52,22 @@ system_t::~system_t()
     delete storage;
     delete sound;
     delete proton;
-    delete hud;
+    if (hud) {
+        delete hud;
+        hud = nullptr;
+    }
     delete host;
 
-	std::printf("[%s] %.2f seconds running time\n", APP_NAME, (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
+	msg("[%s] %.2f seconds running time\n", APP_NAME, (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - system_start_time).count() / 1000);
 }
 
 void system_t::reset()
 {
+    msg("[system] reset\n");
+
     // reset ram
     std::ranges::fill(ram, 0);
     alloc_ptr = RAM_HEAP_START;
-
 
     // setup sprite pool
     sprite_pool = {};
@@ -88,12 +93,12 @@ void system_t::reset()
         sound->io_write_byte(i, 0x7f); // setting mixing registers
     }
     // chime sound / temp hack
-    sound->io_write_byte(0x1b,21);      // volume and filter
-    sound->io_write_byte(0x00,0x0e);    // freq 0x0ea2
-    sound->io_write_byte(0x01,0xa2);
-    sound->io_write_byte(0x05,9);       //
-    sound->io_write_byte(0x06,0);       //
-    sound->io_write_byte(0x04,33);      // gate open,
+    sound->io_write_byte(0x1b, 21);      // volume and filter
+    sound->io_write_byte(0x00, 0x0e);    // freq 0x0ea2
+    sound->io_write_byte(0x01, 0xa2);
+    sound->io_write_byte(0x05, 9);       //
+    sound->io_write_byte(0x06, 0);       //
+    sound->io_write_byte(0x04, 33);      // gate open,
 
 
     // timers
@@ -210,13 +215,9 @@ void system_t::run()
 
         host->video_update_screen(vdc->buffer.data());
 
-        host->notify_process();
-
 		stats->start_core_time();
 
 		stats->process_parameters();
-
-        //std::printf("%s", stats->summary());
     }
 }
 
@@ -238,8 +239,23 @@ uint32_t system_t::bump(uint32_t size, uint32_t align)
     alloc_ptr = static_cast<uint32_t>(end_addr);
 
     // DEBUG INFO
-    //std::printf("%08x bytes at address %08x\n", size, static_cast<uint32_t>(aligned_addr));
+    msg("[system] bump $%08x bytes at address $%08x\n", size, static_cast<uint32_t>(aligned_addr));
     // DEBUG INFO
 
     return static_cast<uint32_t>(aligned_addr);
+}
+
+int system_t::msg(const char *format, ...)
+{
+    char buffer[1024];
+    va_list args;
+    va_start(args, format);
+    int number = vsnprintf(buffer, 1024, format, args);
+    va_end(args);
+    if (hud) {
+        hud->terminal->printf("%s", buffer);
+    } else {
+        printf("%s", buffer);
+    }
+    return number;
 }

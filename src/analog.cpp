@@ -6,6 +6,7 @@
 
 #include "common.hpp"
 #include "analog.hpp"
+#include "system.hpp"
 #define _USE_MATH_DEFINES	// needed to make it work in msys2 (M_PI issue)
 #include <cmath>
 #include <cstdio>
@@ -48,7 +49,7 @@ const uint16_t music_notes[256] = {
 	0,0,0,0,0,0,0,0
 };
 
-analog_ic::analog_ic(uint8_t no)
+analog_ic::analog_ic(system_t *s, uint8_t no) : sys(s)
 {
 	id = no;
 
@@ -59,7 +60,7 @@ analog_ic::analog_ic(uint8_t no)
 	exponential_increase = new double[TABLE_SIZE];
 	exponential_decrease = new double[TABLE_SIZE];
 
-	printf("[Analog%u] Creating wave lookup tables\n", id);
+	sys->msg("[Analog%u] Creating wave lookup tables\n", id);
 	for (int i=0; i<TABLE_SIZE; i++) {
 		/*
 		 * Using SAMPLE_RATE * MAX_WAVELENGTH no. of samples for

@@ -39,9 +39,8 @@ static constexpr sampling_method SID_SAMPLING_METHOD = SAMPLE_RESAMPLE_INTERPOLA
 //	0,0,0,0,0,0,0,0
 //};
 
-sound_ic::sound_ic(system_t *s) : analog0(0), analog1(1)
+sound_ic::sound_ic(system_t *s) : sys(s), analog0(s, 0), analog1(s, 1)
 {
-	system = s;
 	/*
 	 * Remapping SID registers, rewiring necessary to have big endian
 	 * support and even addresses for word access.
@@ -116,7 +115,7 @@ sound_ic::sound_ic(system_t *s) : analog0(0), analog1(1)
 		 * clock, must be faster.
 		 */
 		if (!sid[i].set_sampling_parameters(SID_CLOCK_SPEED, SID_SAMPLING_METHOD, SAMPLE_RATE)) {
-			printf("[Sound] sid%d: invalid sampling parameters\n", i);
+			sys->msg("[sound] sid%d: invalid sampling parameters\n", i);
 		}
 		sid[i].enable_filter(true);
 		sid[i].reset();
@@ -280,7 +279,7 @@ void sound_ic::run(uint32_t number_of_cycles)
 	}
 
 	if (n > 0) {
-		system->host->queue_audio((void *)sample_buffer_stereo, 2 * n * system->host->get_bytes_per_sample());
+		sys->host->queue_audio((void *)sample_buffer_stereo, 2 * n * sys->host->get_bytes_per_sample());
 	}
 }
 

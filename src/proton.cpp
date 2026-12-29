@@ -87,7 +87,7 @@ proton_t::proton_t(system_t *owner)
     : L(nullptr)
     , sys(owner)
 {
-    std::cout << "[proton] Using " << LUA_RELEASE << "\n";
+    sys->msg("[proton] Using %s\n", LUA_RELEASE);
     init();
 }
 
@@ -129,6 +129,7 @@ void proton_t::init()
 
 void proton_t::reset()
 {
+    sys->msg("[proton] reset\n");
     shutdown();
     init();
 }

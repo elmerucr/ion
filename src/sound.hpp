@@ -60,6 +60,7 @@ class system_t;
 
 class sound_ic {
 private:
+	system_t *sys;
 	/*
 	 * sid variables etc...
 	 */
@@ -88,8 +89,6 @@ private:
 	// general
 	uint8_t balance_registers[0x10];
 	float sample_buffer_stereo[131072];
-
-	system_t *system;
 public:
 	sound_ic(system_t *s);
 	~sound_ic();

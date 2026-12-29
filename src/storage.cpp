@@ -32,7 +32,7 @@ bool storage_t::read_file(const char *path, std::vector<uint8_t> &out)
 
     PHYSFS_File *file = PHYSFS_openRead(path);
     if (!file) {
-        std::printf("PhysicsFS open failed for '%s': %s\n", path, PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
+        sys->msg("[storage] PhysicsFS open failed for '%s': %s\n", path, PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
         return false;
     }
 
@@ -126,12 +126,12 @@ void storage_t::physfs_init_host()
         return;
     }
     if (!PHYSFS_init(nullptr)) {
-        std::printf("[host] PHYSFS_init failed: %s\n",
+        sys->msg("[storage] PHYSFS_init failed: %s\n",
                     PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
         return;
     }
 
-    std::printf("[host] PhysicsFS %i.%i.%i initialised\n",
+    sys->msg("[storage] PhysicsFS %i.%i.%i initialised\n",
         PHYSFS_VER_MAJOR,
         PHYSFS_VER_MINOR,
         PHYSFS_VER_PATCH
@@ -146,12 +146,12 @@ void storage_t::physfs_shutdown_host()
         return;
     }
     if (!mounted_path.empty()) {
-        std::printf("[storage] unmounting %s\n", mounted_path.c_str());
+        sys->msg("[storage] unmounting %s\n", mounted_path.c_str());
         PHYSFS_unmount(mounted_path.c_str());
         mounted_path.clear();
     }
     if (!PHYSFS_deinit()) {
-        std::printf("[host] PHYSFS_deinit failed: %s\n",
+        sys->msg("[storage] PHYSFS_deinit failed: %s\n",
                     PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
     }
     physfs_initialized = false;
@@ -171,14 +171,14 @@ bool storage_t::mount_drop(const char *path, bool is_dir)
     }
 
     if (!mounted_path.empty()) {
-        std::printf("[storage] unmounting %s\n", mounted_path.c_str());
+        sys->msg("[storage] unmounting %s\n", mounted_path.c_str());
         PHYSFS_unmount(mounted_path.c_str());
         mounted_path.clear();
     }
 
     // PHYSFS_mount mounts archives and directories read-only in PhysicsFS.
     if (!PHYSFS_mount(path, nullptr, 0)) {
-        std::printf("[storage] failed to mount %s (%s): %s\n",
+        sys->msg("[storage] failed to mount %s (%s): %s\n",
                     path,
                     is_dir ? "directory" : "zip",
                     PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
@@ -186,7 +186,7 @@ bool storage_t::mount_drop(const char *path, bool is_dir)
     }
 
     mounted_path = path;
-    std::printf("[storage] mounted %s (%s) read-only\n",
+    sys->msg("[storage] mounted %s (%s) read-only\n",
                 path,
                 is_dir ? "directory" : "zip");
     return true;
