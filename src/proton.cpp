@@ -7,7 +7,6 @@
 #include "proton.hpp"
 
 #include <cstdint>
-#include <iostream>
 
 #include "host.hpp"
 #include "system.hpp"
@@ -54,6 +53,14 @@ int proton_t::l_text(lua_State *L)
     const uint8_t tint = static_cast<uint8_t>(luaL_checkinteger(L, 4));
 
     sys->vdc->text(x, y, str, tint);
+
+    return 0;
+}
+
+int proton_t::l_cart_boot(lua_State *L)
+{
+    auto *sys = static_cast<system_t *>(lua_touserdata(L, lua_upvalueindex(1)));
+    if (sys) sys->request_boot();
 
     return 0;
 }
@@ -115,6 +122,10 @@ void proton_t::init()
     lua_pushlightuserdata(L, sys);
     lua_pushcclosure(L, l_text, 1);
     lua_setglobal(L, "text");
+
+    lua_pushlightuserdata(L, sys);
+    lua_pushcclosure(L, l_cart_boot, 1);
+    lua_setglobal(L, "cart_boot");
 }
 
 void proton_t::shutdown()
@@ -132,35 +143,73 @@ void proton_t::reset()
     init();
 }
 
+bool proton_t::finish(int status)
+{
+    if (status == LUA_OK) {
+        return true;
+    }
+    const char *message = lua_tostring(L, -1);
+    last_error = message ? message : "unknown Lua error";
+    lua_pop(L, 1);
+    sys->msg("[proton] %s\n", last_error.c_str());
+    return false;
+}
+
 bool proton_t::run_string(const char *code)
 {
     if (!L || !code) {
         return false;
     }
 
-    if (luaL_dostring(L, code) != LUA_OK) {
-        std::cerr << "Lua error: " << lua_tostring(L, -1) << "\n";
-        lua_pop(L, 1);
+    return finish(luaL_dostring(L, code));
+}
+
+bool proton_t::check_cart(std::span<const uint8_t> code)
+{
+    if (!L) {
         return false;
     }
 
+    const int status = luaL_loadbufferx(L, reinterpret_cast<const char *>(code.data()), code.size(), "@main.lua", "t");
+    if (status != LUA_OK) {
+        return finish(status);
+    }
+    lua_pop(L, 1);      // discard the compiled chunk
     return true;
 }
 
-void proton_t::call(const char *func_name)
+bool proton_t::run_cart(std::span<const uint8_t> code)
+{
+    if (!L) {
+        return false;
+    }
+
+    // a cartridge has no business booting itself again
+    lua_pushnil(L);
+    lua_setglobal(L, "cart_boot");
+
+    int status = luaL_loadbufferx(L, reinterpret_cast<const char *>(code.data()), code.size(), "@main.lua", "t");
+    if (status == LUA_OK) {
+        status = lua_pcall(L, 0, 0, 0);
+    }
+    return finish(status);
+}
+
+bool proton_t::call(const char *func_name, const char *arg)
 {
     if (!L || !func_name) {
-        return;
+        return true;
     }
 
     lua_getglobal(L, func_name);
     if (!lua_isfunction(L, -1)) {
         lua_pop(L, 1);
-        return;
+        return true;
     }
 
-    if (lua_pcall(L, 0, 0, 0) != LUA_OK) {
-        std::cerr << "Lua callback error: " << lua_tostring(L, -1) << "\n";
-        lua_pop(L, 1);
+    if (arg) {
+        lua_pushstring(L, arg);
     }
+
+    return finish(lua_pcall(L, arg ? 1 : 0, 0, 0));
 }

@@ -6,8 +6,11 @@
 
 #include "storage.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <physfs.h>
 
 #include "system.hpp"
@@ -145,11 +148,7 @@ void storage_t::physfs_shutdown_host()
     if (!physfs_initialized) {
         return;
     }
-    if (!mounted_path.empty()) {
-        sys->msg("[storage] unmounting %s\n", mounted_path.c_str());
-        PHYSFS_unmount(mounted_path.c_str());
-        mounted_path.clear();
-    }
+    unmount();
     if (!PHYSFS_deinit()) {
         sys->msg("[storage] PHYSFS_deinit failed: %s\n",
                     PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
@@ -157,37 +156,68 @@ void storage_t::physfs_shutdown_host()
     physfs_initialized = false;
 }
 
-bool storage_t::mount_drop(const char *path, bool is_dir)
+void storage_t::unmount()
 {
+    if (mounted_path.empty()) {
+        return;
+    }
+    sys->msg("[storage] unmounting %s\n", mounted_path.c_str());
+    PHYSFS_unmount(mounted_path.c_str());
+    mounted_path.clear();
+}
+
+bool storage_t::fail(const std::string &message)
+{
+    last_error = message;
+    sys->msg("[storage] %s\n", message.c_str());
+    return false;
+}
+
+bool storage_t::mount_drop(const char *path)
+{
+    last_error.clear();
+
     if (!path || *path == '\0') {
-        return false;
+        return fail("empty path");
     }
 
     if (!physfs_initialized) {
         physfs_init_host();
         if (!physfs_initialized) {
-            return false;
+            return fail("PhysicsFS is not available");
         }
     }
 
-    if (!mounted_path.empty()) {
-        sys->msg("[storage] unmounting %s\n", mounted_path.c_str());
-        PHYSFS_unmount(mounted_path.c_str());
-        mounted_path.clear();
+    unmount();
+
+    // accept a directory or an *.ion file
+    const std::filesystem::path fs_path(path);
+    std::error_code ec;
+    const bool is_dir = std::filesystem::is_directory(fs_path, ec);
+
+    std::string ext = fs_path.extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) {
+        return static_cast<char>(std::tolower(ch));
+    });
+
+    if (!is_dir && !(std::filesystem::is_regular_file(fs_path, ec) && ext == ".ion")) {
+        return fail("not a directory or an *.ion file");
     }
 
     // PHYSFS_mount mounts archives and directories read-only in PhysicsFS.
     if (!PHYSFS_mount(path, nullptr, 0)) {
-        sys->msg("[storage] failed to mount %s (%s): %s\n",
-                    path,
-                    is_dir ? "directory" : "zip",
-                    PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
-        return false;
+        return fail(std::string("failed to mount: ") + PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode()));
+    }
+
+    PHYSFS_Stat stat;
+    if (!PHYSFS_stat("main.lua", &stat) || stat.filetype != PHYSFS_FILETYPE_REGULAR) {
+        PHYSFS_unmount(path);
+        return fail("no main.lua file in the root");
     }
 
     mounted_path = path;
     sys->msg("[storage] mounted %s (%s) read-only\n",
                 path,
-                is_dir ? "directory" : "zip");
+                is_dir ? "directory" : "ion");
     return true;
 }

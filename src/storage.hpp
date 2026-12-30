@@ -32,11 +32,15 @@ private:
     // filesystem / drop related
     bool physfs_initialized{false}; ///< True while PhysicsFS is initialised by this object.
     std::string mounted_path;       ///< Host path of the current mount, empty if none.
+    std::string last_error;         ///< Reason the last mount_drop() failed.
+
+    /// Stores and reports a mount_drop() failure. Always returns false.
+    bool fail(const std::string &message);
 
     /// Initialises PhysicsFS if needed. Failure is logged and leaves physfs_initialized false.
     void physfs_init_host();
 
-    /// Unmounts the current path (if any) and deinitialises PhysicsFS. Safe to call repeatedly.
+    /// Calls unmount() and deinitialises PhysicsFS. Safe to call repeatedly.
     void physfs_shutdown_host();
 
 public:
@@ -50,20 +54,23 @@ public:
     ~storage_t();
 
     /**
-     * @brief Mounts a host directory or archive, replacing the previous mount.
+     * @brief Mounts a directory or *.ion file as the current cartridge.
      *
-     * The content is mounted read-only at the root of the virtual filesystem.
-     * PhysicsFS is initialised first if necessary.
+     * Any previous mount is removed first. The content is mounted read-only at
+     * the root of the virtual filesystem and must contain a main.lua file in
+     * its root. Failures are reported with system_t::msg().
      *
-     * @note The previous mount is removed before the new one is attempted, so
-     *       if mounting fails, nothing remains mounted.
-     *
-     * @param path   Host path of the directory or archive.
-     * @param is_dir Only affects the wording of log messages.
-     * @return true on success; false if path is null or empty, PhysicsFS
-     *         could not be initialised, or mounting failed.
+     * @param path Host path of the directory or *.ion file.
+     * @return true if the cartridge is mounted; false otherwise, in which case
+     *         nothing remains mounted.
      */
-    bool mount_drop(const char *path, bool is_dir);
+    bool mount_drop(const char *path);
+
+    /// Reason the last mount_drop() call failed, empty if it succeeded.
+    const std::string &error() const { return last_error; }
+
+    /// Removes the current mount, if any.
+    void unmount();
 
     /**
      * @brief Reads a whole file from the PhysicsFS search path.

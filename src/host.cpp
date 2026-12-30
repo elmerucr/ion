@@ -328,6 +328,7 @@ enum events_output_state host_t::events_process_events()
         raw[key_index(input_key_t::space)] = s[SDL_SCANCODE_SPACE];
         raw[key_index(input_key_t::f10)]   = s[SDL_SCANCODE_F10];
         raw[key_index(input_key_t::a)]     = s[SDL_SCANCODE_A];
+        raw[key_index(input_key_t::c)]     = s[SDL_SCANCODE_C];
         raw[key_index(input_key_t::d)]     = s[SDL_SCANCODE_D];
         raw[key_index(input_key_t::f)]     = s[SDL_SCANCODE_F];
         raw[key_index(input_key_t::v)]     = s[SDL_SCANCODE_V];
@@ -360,6 +361,7 @@ enum events_output_state host_t::events_process_events()
 
     if (key_down(input_key_t::alt)) {
         if (key_pressed(input_key_t::a)) { video_change_contrast(); consume(input_key_t::a); }
+        if (key_pressed(input_key_t::c)) { sys->request_cold_reset(); consume(input_key_t::c); }
         if (key_pressed(input_key_t::d)) { video_change_scanlines_alpha(); consume(input_key_t::d); }
         if (key_pressed(input_key_t::f)) { video_toggle_fullscreen(); consume(input_key_t::f); }
         if (key_pressed(input_key_t::p)) {
@@ -368,7 +370,7 @@ enum events_output_state host_t::events_process_events()
         }
         if (key_pressed(input_key_t::q)) { return_value = QUIT_EVENT;  consume(input_key_t::q); }
         if (key_pressed(input_key_t::r)) {
-            sys->reset();
+            sys->request_reset();
             consume(input_key_t::r);
         }
         if (key_pressed(input_key_t::s)) {
@@ -469,55 +471,11 @@ void host_t::video_toggle_fullscreen()
 	SDL_SetWindowFullscreen(video_window, !video_fullscreen);
 }
 
-namespace {
-
-bool has_zip_extension(const std::filesystem::path &p)
-{
-    if (!p.has_extension()) {
-        return false;
-    }
-    std::string ext = p.extension().string();
-    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return ext == ".zip";
-}
-
-bool is_zip_or_dir(const std::filesystem::path &p, bool &is_dir_out)
-{
-    std::error_code ec;
-    if (!std::filesystem::exists(p, ec) || ec) {
-        return false;
-    }
-    if (std::filesystem::is_directory(p, ec) && !ec) {
-        is_dir_out = true;
-        return true;
-    }
-    if (std::filesystem::is_regular_file(p, ec) && !ec && has_zip_extension(p)) {
-        is_dir_out = false;
-        return true;
-    }
-    return false;
-}
-
-} // namespace
 
 
 void host_t::events_handle_drop_file(const char *path)
 {
-    if (!path || *path == '\0') {
-        sys->msg("[host] (empty path) is not a zip or a directory\n");
-        return;
-    }
-
-    const std::filesystem::path fs_path(path);
-    bool is_dir = false;
-    if (!is_zip_or_dir(fs_path, is_dir)) {
-        sys->msg("[host] %s is not a zip or a directory\n", path);
-        return;
-    }
-
-    sys->storage->mount_drop(path, is_dir);
+    sys->request_insert(path);
 }
 
 void host_t::video_change_contrast()

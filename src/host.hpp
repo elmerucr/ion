@@ -29,6 +29,7 @@ enum class input_key_t : uint8_t {
     space,
     f10,
     a,
+    c,
     d,
     f,
     v,

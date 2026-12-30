@@ -117,6 +117,133 @@ void system_t::reset()
     proton->run_string(lua_base);
 }
 
+void system_t::request_insert(const char *path)
+{
+    if (!path || *path == '\0') {
+        return;
+    }
+    cart_path = path;
+    insert_pending = true;
+}
+
+// A reset always restarts the bolt. A drop only does so when a cartridge is
+// running, otherwise the bolt just continues from where it is.
+void system_t::handle_pending_requests()
+{
+    if (cold_reset_pending) {
+        cold_reset();
+        return;
+    }
+
+    if (!reset_pending && !insert_pending) {
+        return;
+    }
+
+    if (reset_pending || cart_running) {
+        boot_pending = false;
+        cart_running = false;
+        cart_failure.clear();
+        storage->unmount();
+        reset();
+    }
+
+    reset_pending = false;
+    insert_pending = false;
+
+    if (!cart_path.empty()) {
+        insert_cart();
+    }
+}
+
+// Back to the state at startup. Host display settings are left alone.
+void system_t::cold_reset()
+{
+    cold_reset_pending = false;
+    reset_pending = false;
+    insert_pending = false;
+    boot_pending = false;
+    cart_running = false;
+    cart_failure.clear();
+    cart_path.clear();
+
+    // recreate everything that keeps state of its own
+    delete storage;                 // unmounts
+    hud->console->clear();
+    storage = new storage_t(this);
+
+    delete sound;
+    sound = new sound_ic(this);
+
+    delete vdc;
+    vdc = new vdc_t(ram.data());
+
+    for (auto &timer : timers) {
+        timer = ion_timer{};
+    }
+
+    reset();                        // RAM, sprites and Lua
+}
+
+// Check the cartridge right away. Only a good one lets the bolt finish.
+void system_t::insert_cart()
+{
+    std::vector<uint8_t> code;
+    std::string error;
+
+    if (!storage->mount_drop(cart_path.c_str())) {
+        error = storage->error();
+    } else if (!storage->read_file("main.lua", code)) {
+        error = "could not read main.lua";
+    } else if (!proton->check_cart(code)) {
+        error = proton->error();
+    }
+
+    if (error.empty()) {
+        proton->call("on_cart_inserted");   // bolt stops looping and finishes
+    } else {
+        boot_pending = false;
+        storage->unmount();
+        proton->call("on_cart_error", error.c_str());   // bolt keeps looping
+    }
+}
+
+// The bolt has finished: start the cartridge
+void system_t::handle_pending_boot()
+{
+    if (!boot_pending) {
+        return;
+    }
+    boot_pending = false;
+
+    std::vector<uint8_t> code;
+    if (!storage->read_file("main.lua", code)) {
+        eject_with_error("could not read main.lua");
+    } else if (!proton->run_cart(code)) {
+        eject_with_error(proton->error());
+    } else {
+        cart_running = true;
+    }
+}
+
+void system_t::handle_cart_failure()
+{
+    if (cart_failure.empty()) {
+        return;
+    }
+    const std::string message = cart_failure;
+    cart_failure.clear();
+    eject_with_error(message);
+}
+
+// Unmount, reset (bolt keeps looping) and show the message
+void system_t::eject_with_error(const std::string &message)
+{
+    cart_running = false;
+    storage->unmount();
+    reset();
+    proton->call("on_cart_error", message.c_str());
+}
+
 void system_t::run()
 {
     stats->reset();
@@ -134,6 +261,10 @@ void system_t::run()
     running = true;
 
     while (running) {
+
+        handle_cart_failure();
+        handle_pending_requests();
+        handle_pending_boot();
 
 		/*
 		 * Audio: Measure the audio buffer level at the start of the
@@ -188,7 +319,9 @@ void system_t::run()
         vdc->blit_sprite(sprite_pool[hero]);
 
         // process tick
-        proton->call("tick");
+        if (!proton->call("tick") && cart_running) {
+            cart_failure = proton->error();
+        }
 
 		// Time measurement
 		stats->start_idle_time();

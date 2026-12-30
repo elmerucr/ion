@@ -6,14 +6,32 @@
 local looping, finished, booting = true, false, false
 local message                                   -- last cart error, shown until the next reset
 
-function on_cart_inserted() looping = false end -- idempotent: a second insert changes nothing
-function on_cart_error(msg) message = msg end
+local DURATION   = 120                          -- frames max of 2.0s
+local FADE_START = 60                           -- logo starts fading here
+local age        = DURATION                     -- inactive until bolt_reset()
+
+-- 0x87 up to frame 59, then down to 0x80 at frame 119, then not displayed
+local function logo_draw(frame)
+  local fading = not looping and frame >= FADE_START
+  if fading and frame >= DURATION then return end
+  local shade = 7
+  if fading then
+    shade = 7 - (frame - FADE_START) * 8 // (DURATION - FADE_START)
+  end
+  text(140, 109, "I O N", 0x80 + shade)
+end
+
+function on_cart_inserted() looping, message = false, nil end -- idempotent: a second insert changes nothing
+function on_cart_error(msg)                     -- back to looping, also if a fade was under way
+  looping, finished, booting, message = true, false, false, msg
+end
 
 function tick()
+  local frame = age                             -- bolt_draw() advances age
   bolt_draw()
-  text(140, 109, "I O N", 0x87)
+  logo_draw(frame)
 
-  if message then text(8, 164, message:sub(1, 78), 0x2f) end   -- choose your error color
+  if message then text(8, 164, message:sub(1, 78), 0xca) end   -- error color
 
   if finished and not booting then
     booting = true
@@ -26,7 +44,6 @@ end
 local X0, X1, Y0   = 128, 191, 90
 local MAX_AMP      = 32
 local DARK, LEVELS = 0x80, 15
-local DURATION     = 120             -- frames max of 2.0s
 local LOOP_FRAMES  = 60
 local PULSE        = 8               -- frames per pulse (7.5 Hz)
 local HOLD         = 6               -- frames per wave shape (10 Hz)
@@ -40,7 +57,6 @@ local SHAPES = {
   { amp =  3, cycles = 3.5, level = 0.40 },
 }
 
-local age = DURATION                 -- inactive until bolt_reset()
 local shape = {}                     -- held y positions per wave
 
 function bolt_reset()
@@ -113,7 +129,7 @@ function bolt_draw()
   age = age + 1
 
   if looping then
-    if age == LOOP_FRAMES then age = 0 end
+    if age >= LOOP_FRAMES then age = 0 end
   elseif age >= DURATION then
     finished = true
   end

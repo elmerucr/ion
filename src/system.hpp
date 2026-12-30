@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdarg>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "common.hpp"
@@ -35,6 +36,21 @@ private:
     int font_4x8;
     int hero;
 
+    std::string cart_path;          // last requested cartridge, empty if none
+    bool reset_pending{false};
+    bool insert_pending{false};
+    bool cold_reset_pending{false};
+    void cold_reset();
+    void handle_pending_requests();
+
+    bool boot_pending{false};       // base.lua called cart_boot()
+    bool cart_running{false};       // main.lua has been started
+    std::string cart_failure;       // runtime error to act upon, empty if none
+    void insert_cart();
+    void handle_pending_boot();
+    void handle_cart_failure();
+    void eject_with_error(const std::string &message);
+
 public:
     system_t();
     ~system_t();
@@ -53,6 +69,12 @@ public:
     vdc_t        *vdc{};
 
     void reset();
+
+    // These are acted upon at the top of the next frame
+    void request_insert(const char *path);
+    void request_reset() { reset_pending = true; }
+    void request_cold_reset() { cold_reset_pending = true; }
+    void request_boot() { boot_pending = true; }
 
     void run();
 
