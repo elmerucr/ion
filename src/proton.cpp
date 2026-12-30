@@ -86,29 +86,19 @@ void open_safe_libs(lua_State *L)
 proton_t::proton_t(system_t *owner)
     : L(nullptr)
     , sys(owner)
-{
-    sys->msg("[proton] Using %s\n", LUA_RELEASE);
-    init();
-}
+{}
 
 proton_t::~proton_t()
 {
     shutdown();
 }
 
-void proton_t::shutdown()
-{
-    if (L) {
-        lua_close(L);
-        L = nullptr;
-    }
-}
-
 void proton_t::init()
 {
+    sys->msg("[proton] init %s\n", LUA_RELEASE);
     L = luaL_newstate();
     if (!L) {
-        std::cerr << "[proton] Failed to create lua_State\n";
+        sys->msg("[proton] Failed to create lua_State\n");
         return;
     }
 
@@ -127,9 +117,17 @@ void proton_t::init()
     lua_setglobal(L, "text");
 }
 
+void proton_t::shutdown()
+{
+    if (L) {
+        sys->msg("[proton] shutdown\n");
+        lua_close(L);
+        L = nullptr;
+    }
+}
+
 void proton_t::reset()
 {
-    sys->msg("[proton] reset\n");
     shutdown();
     init();
 }

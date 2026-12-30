@@ -80,6 +80,44 @@ host_t::host_t(system_t *owner)
 
     video_init();
     audio_init();
+
+    SDL_Surface *icon = SDL_CreateSurface(64, 64, SDL_PIXELFORMAT_ARGB8888);
+    if (icon->pixels) {
+        const uint8_t pixels[] = {
+            "---          ---"
+            "-              -"
+            "-              -"
+            "      3         "
+            "                "
+            "   1       3    "
+            "  1 1  22     1 "
+            "112  12  2   1 1"
+            "   2 1    111 2 "
+            "    2 1 11  22  "
+            "       1  3     "
+            "     3          "
+            "                "
+            "-        3     -"
+            "-              -"
+            "---          ---"
+        };
+        for (unsigned int y = 0; y < 64; y++) {
+            for (unsigned int x = 0; x < 64; x++) {
+                switch (pixels[(16 * (y/4)) + (x/4)]) {
+                    case '1': ((uint32_t *)icon->pixels)[(y * 64) + x] = palette[0x8c]; break;
+                    case '2': ((uint32_t *)icon->pixels)[(y * 64) + x] = palette[0x87]; break;
+                    case '3': ((uint32_t *)icon->pixels)[(y * 64) + x] = palette[0x84]; break;
+                    case '-': ((uint32_t *)icon->pixels)[(y * 64) + x] = 0x00000000; break;
+
+                    default : ((uint32_t *)icon->pixels)[(y * 64) + x] = palette[0x01]; break;
+                }
+            }
+        }
+        if (!SDL_SetWindowIcon(video_window, icon)) {
+            SDL_Log("icon: %s", SDL_GetError());
+        }
+        SDL_DestroySurface(icon);
+    }
 }
 
 host_t::~host_t()
@@ -228,8 +266,8 @@ bool host_t::video_init()
         video_renderer,
         SDL_PIXELFORMAT_ARGB8888,
         SDL_TEXTUREACCESS_STREAMING,
-        2 * PIXELS_PER_SCANLINE,
-        2 * SCANLINES
+        HUD_WIDTH,
+        HUD_HEIGHT
     );
     SDL_SetTextureScaleMode(video_hud_texture, SDL_SCALEMODE_PIXELART);
     SDL_SetTextureBlendMode(video_hud_texture, SDL_BLENDMODE_BLEND);
@@ -316,7 +354,7 @@ enum events_output_state host_t::events_process_events()
 
     if (key_pressed(input_key_t::f10)) {
         video_hud = !video_hud;
-        sys->msg("[hud] show: %s\n", video_hud ? "true" : "false");
+        //sys->msg("[hud] show: %s\n", video_hud ? "true" : "false");
         consume(input_key_t::f10);
     }
 
@@ -418,7 +456,7 @@ void host_t::video_update_screen(const uint8_t *buffer)
 
     if (video_hud) {
         sys->hud->redraw();
-        SDL_UpdateTexture(video_hud_texture, nullptr, (void *)sys->hud->buffer.data(), sizeof(uint32_t)*2*PIXELS_PER_SCANLINE);
+        SDL_UpdateTexture(video_hud_texture, nullptr, (void *)sys->hud->buffer.data(), sizeof(uint32_t)*HUD_WIDTH);
         SDL_RenderTexture(video_renderer, video_hud_texture, nullptr, nullptr);
     }
 

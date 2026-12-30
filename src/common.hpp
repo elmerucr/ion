@@ -15,7 +15,7 @@
 // ---------------------------------------------------------------------
 constexpr const char *APP_NAME = "ion";
 constexpr const char *APP_YEAR = "2026";
-constexpr const char *APP_DATE = "1229";
+constexpr const char *APP_DATE = "1230";
 
 // ---------------------------------------------------------------------
 //
@@ -28,6 +28,10 @@ static constexpr uint32_t RAM_INVALID_ADDR = 0xFFFFFFFFu;
 
 inline constexpr int PIXELS_PER_SCANLINE  = 320;
 inline constexpr int SCANLINES            = 180;
+
+static constexpr int HUD_WIDTH  = 1024;
+static constexpr int HUD_HEIGHT = 288;
+
 inline constexpr int FPS                  = 60;
 inline constexpr int SAMPLE_RATE          = 48000;
 inline constexpr double AUDIO_BUFFER_SIZE = 8000.0;
@@ -74,11 +78,5 @@ inline constexpr uint32_t palette[256] = {
     0xff1b0701, 0xff2c1801, 0xff3c2900, 0xff4d3b00, 0xff5f4c00, 0xff705e00, 0xff816f00, 0xff938009,
     0xffa4921a, 0xffb2a02b, 0xffc7b43d, 0xffd8c64e, 0xffead760, 0xfff6e46f, 0xfffffa84, 0xffffff99
 };
-
-#if defined(__GNUC__) || defined(__clang__)
-  #define PRINTF_LIKE(fmt, va) __attribute__((format(printf, fmt, va)))
-#else
-  #define PRINTF_LIKE(fmt, va)
-#endif
 
 #endif // COMMON_HPP

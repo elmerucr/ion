@@ -253,7 +253,7 @@ int system_t::msg(const char *format, ...)
     int number = vsnprintf(buffer, 1024, format, args);
     va_end(args);
     if (hud) {
-        hud->terminal->printf("%s", buffer);
+        hud->console->printf("%s", buffer);
     } else {
         printf("%s", buffer);
     }

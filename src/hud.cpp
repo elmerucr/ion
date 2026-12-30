@@ -26,13 +26,13 @@ hud_t::hud_t(system_t *system) : sys(system)
 
     stats = new terminal_t(78, 3);
 
-    terminal = new terminal_t(78, 35);
-    terminal->clear();
+    console = new terminal_t(78, 28);
+    console->clear();
 }
 
 hud_t::~hud_t()
 {
-    delete terminal;
+    delete console;
     delete stats;
     delete general_info;
 }
@@ -45,9 +45,8 @@ void hud_t::redraw()
     stats->clear();
     stats->printf("%s", sys->stats->summary());
     copy_terminal(stats, 1, 3);
-    //printf(1, 5, 0xca, 50, "%s", sys->stats->summary());
 
-    copy_terminal(terminal, 1, 9);
+    copy_terminal(console, 1, 7);
 
     const uint8_t *glyphs = font_cbm_8x8_data + FONT_HEADER;
     uint32_t *base = buffer.data();
@@ -57,10 +56,10 @@ void hud_t::redraw()
             const int cell = (row * COLUMNS) + col;
             const uint8_t ch = chars[cell];
 
-            uint32_t *dst = base + ((row * 8) * WIDTH) + (col * 8);
+            uint32_t *dst = base + ((row * 8) * HUD_WIDTH) + (col * 8);
 
             if (ch == 0) {                                  // empty cell: fully transparent
-                for (int y = 0; y < 8; ++y, dst += WIDTH) {
+                for (int y = 0; y < 8; ++y, dst += HUD_WIDTH) {
                     std::fill_n(dst, 8, 0x00000000u);
                 }
                 continue;
@@ -74,57 +73,10 @@ void hud_t::redraw()
                     dst[x] = glyph[x] ? fg : BACKGROUND;    // other chars keep the translucent 0x40000000
                 }
                 glyph += 8;
-                dst += WIDTH;
+                dst += HUD_WIDTH;
             }
         }
     }
-}
-
-void hud_t::printf(int col, int row, uint8_t color, int width, const char *fmt, ...)
-{
-    char buf[(COLUMNS * ROWS) + 1];
-
-    va_list ap;
-    va_start(ap, fmt);
-    const int n = std::vsnprintf(buf, sizeof buf, fmt, ap);
-    va_end(ap);
-    if (n < 0 || width <= 0) return;
-
-    const int len = std::min<int>(n, sizeof buf - 1);
-    const int end = std::min(col + width, COLUMNS);          // exclusive right edge
-
-    int c = col, r = row;
-
-    auto put = [&](uint8_t ch) {
-        if (r >= 0 && r < ROWS && c >= 0 && c < COLUMNS) {
-            const int cell = (r * COLUMNS) + c;
-            chars[cell]  = ch;
-            colors[cell] = color;
-        }
-    };
-    auto pad_row = [&] { for (; c < end; ++c) put(' '); };
-
-    for (int i = 0; i < len && r < ROWS; ++i) {
-        const unsigned char ch = static_cast<unsigned char>(buf[i]);
-
-        if (ch == '\n') { pad_row(); c = col; ++r; continue; }
-
-        if (c >= end) {                                      // deferred wrap
-            c = col; ++r;
-            if (r >= ROWS) break;
-        }
-
-        if (ch == '\t') {
-            const int stop = std::min(col + (((c - col) + 4) & ~3), end);
-            for (; c < stop; ++c) put(' ');
-            continue;
-        }
-
-        put(ch);
-        ++c;
-    }
-
-    if (r < ROWS && c > col) pad_row();                      // last row written on
 }
 
 void hud_t::copy_terminal(terminal_t *t, int x_pos, int y_pos)
