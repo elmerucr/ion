@@ -4,7 +4,7 @@ add_subdirectory(resid-0.16/)
 
 # Specify the C++ file and the Lua file(s) it embeds
 set_source_files_properties(system.cpp PROPERTIES
-    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/base.lua"
+    OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/base.lua;${CMAKE_CURRENT_SOURCE_DIR}/hero.bin"
 )
 
 add_library(system STATIC

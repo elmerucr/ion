@@ -1,3 +1,9 @@
+------------------------------------------------------------------------
+-- base.lua (ion)
+--
+-- Copyright © 2026-2027 elmerucr. All rights reserved.
+------------------------------------------------------------------------
+
 -- This is a somewhat artificial way to init a few sprites
 -- local font_cbm_8x8 = 0
 -- local font_4x8 = 1
@@ -10,6 +16,11 @@ local DURATION   = 120                          -- frames max of 2.0s
 local FADE_START = 60                           -- logo starts fading here
 local age        = DURATION                     -- inactive until bolt_reset()
 
+-- a good cartridge skips straight to the fade, so it boots after 60 frames
+function on_cart_inserted()
+  looping, message, age = false, nil, FADE_START
+end
+
 -- 0x87 up to frame 59, then down to 0x80 at frame 119, then not displayed
 local function logo_draw(frame)
   local fading = not looping and frame >= FADE_START
@@ -21,22 +32,45 @@ local function logo_draw(frame)
   text(140, 109, "I O N", 0x80 + shade)
 end
 
-function on_cart_inserted() looping, message = false, nil end -- idempotent: a second insert changes nothing
 function on_cart_error(msg)                     -- back to looping, also if a fade was under way
   looping, finished, booting, message = true, false, false, msg
 end
 
+-- centered, word wrapped, last line at y = 164
+local function message_draw(msg)
+  local lines, line = {}, ""
+  for word in msg:gmatch("%S+") do
+    if line ~= "" and #line + 1 + #word > 38 then
+      lines[#lines + 1], line = line, ""
+    end
+    line = line == "" and word or line .. " " .. word
+    while #line > 38 do                         -- a single very long word
+      lines[#lines + 1], line = line:sub(1, 38), line:sub(39)
+    end
+  end
+  if line ~= "" then lines[#lines + 1] = line end
+
+  local count = math.min(#lines, 4)             -- stay below the logo
+  for i = 1, count do
+    text((320 - 8 * #lines[i]) // 2, 164 - 10 * (count - i), lines[i], 0xca)
+  end
+end
+
 function tick()
+
+  clear(0x01)
+
   local frame = age                             -- bolt_draw() advances age
   bolt_draw()
   logo_draw(frame)
 
-  if message then text(8, 164, message:sub(1, 78), 0xca) end   -- error color
+  if message then message_draw(message) end
 
   if finished and not booting then
     booting = true
     cart_boot()                                 -- C++ records a request and acts at the top of the next frame
   end
+
 end
 
 -- bolt_reset() : start or reset the effect
@@ -44,9 +78,9 @@ end
 local X0, X1, Y0   = 128, 191, 90
 local MAX_AMP      = 32
 local DARK, LEVELS = 0x80, 15
-local LOOP_FRAMES  = 60
 local PULSE        = 8               -- frames per pulse (7.5 Hz)
 local HOLD         = 6               -- frames per wave shape (10 Hz)
+local LOOP_FRAMES  = 4 * HOLD        -- idle loop: 4 shapes, 3 pulses
 local TAU          = 2 * math.pi
 
 -- amp: pixels, cycles: waves across span, a new random shape every HOLD frames
@@ -92,7 +126,7 @@ function bolt_draw()
   local pulse = 0.75 + 0.25 * math.cos(age * TAU / PULSE)
   local pix   = {}
 
-  if age % HOLD == 0 then
+  if age % HOLD == 0 or not shape[1] then
     new_shape(0.4 + 0.6 * life)                         -- shrinks as it fades
   end
 

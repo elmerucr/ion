@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // system.cpp (ion)
 //
-// Copyright © 2026 elmerucr. All rights reserved.
+// Copyright © 2026-2027 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
 
 #include <algorithm>
@@ -308,8 +308,10 @@ void system_t::run()
             sprite_pool[hero].sprite_id = 0;
         }
 
-        //vdc->clear(0x93);
-        vdc->clear(0x01);
+        // process tick
+        if (!proton->call("tick") && cart_running) {
+            cart_failure = proton->error();
+        }
 
         // hero
         sprite_pool[hero].flip_x = hor_flip;
@@ -317,11 +319,6 @@ void system_t::run()
         sprite_pool[hero].double_x = hor_double;
         sprite_pool[hero].double_y = ver_double;
         vdc->blit_sprite(sprite_pool[hero]);
-
-        // process tick
-        if (!proton->call("tick") && cart_running) {
-            cart_failure = proton->error();
-        }
 
 		// Time measurement
 		stats->start_idle_time();

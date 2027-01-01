@@ -1,12 +1,50 @@
 cmake_minimum_required(VERSION 3.25)
 
-message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
-
 project(ion)
 
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+
+# ---------------------------------------------------------------------------
+# Optimization. Must come before SDL3 and src/ so that all targets inherit it.
+# ---------------------------------------------------------------------------
+
+# Single-config generators build without optimization if no type is given
+get_property(ION_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(NOT ION_MULTI_CONFIG AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
+
+if(NOT MSVC)
+    set(CMAKE_C_FLAGS_RELEASE   "-O3 -DNDEBUG")
+    set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
+endif()
+
+# Link-time optimization: inlines across source files and libraries
+option(ION_LTO "Link-time optimization for release builds" ON)
+if(ION_LTO)
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT ion_ipo_ok OUTPUT ion_ipo_error)
+    if(ion_ipo_ok)
+        # also honour the setting in subprojects with an old cmake_minimum_required
+        set(CMAKE_POLICY_DEFAULT_CMP0069 NEW)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+    else()
+        message(WARNING "LTO not supported: ${ion_ipo_error}")
+    endif()
+endif()
+
+# Tune for the CPU of the build machine. The binary may not run elsewhere.
+option(ION_NATIVE "Optimize for this machine's CPU" ON)
+if(ION_NATIVE AND NOT MSVC)
+    include(CheckCXXCompilerFlag)
+    check_cxx_compiler_flag(-march=native ION_HAS_MARCH_NATIVE)
+    if(ION_HAS_MARCH_NATIVE)
+        add_compile_options($<$<CONFIG:Release>:-march=native>)
+    endif()
+endif()
 
 # Toggle between fetched, vendored, or pre-installed SDL3
 option(ION_FETCH "Fetch SDL3 from GitHub if not already populated" ON)

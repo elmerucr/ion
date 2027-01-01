@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // common.hpp (ion)
 //
-// Copyright © 2026 elmerucr. All rights reserved.
+// Copyright © 2026-2027 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
 
 #ifndef COMMON_HPP
@@ -14,8 +14,8 @@
 // Version information
 // ---------------------------------------------------------------------
 constexpr const char *APP_NAME = "ion";
-constexpr const char *APP_YEAR = "2026";
-constexpr const char *APP_DATE = "1230";
+constexpr const char *APP_YEAR = "2027";
+constexpr const char *APP_DATE = "0101";
 
 // ---------------------------------------------------------------------
 //

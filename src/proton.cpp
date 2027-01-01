@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // proton.cpp (ion)
 //
-// Copyright © 2026 elmerucr. All rights reserved.
+// Copyright © 2026-2027 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
 
 #include "proton.hpp"
@@ -11,6 +11,18 @@
 #include "host.hpp"
 #include "system.hpp"
 #include "vdc.hpp"
+
+int proton_t::l_clear(lua_State *L)
+{
+    auto *sys = static_cast<system_t *>(lua_touserdata(L, lua_upvalueindex(1)));
+    if (!sys) return 0;
+
+    const uint8_t col = static_cast<uint8_t>(luaL_checkinteger(L, 1));
+
+    sys->vdc->clear(col);
+
+    return 0;
+}
 
 int proton_t::l_line(lua_State *L)
 {
@@ -110,6 +122,10 @@ void proton_t::init()
     }
 
     open_safe_libs(L);
+
+    lua_pushlightuserdata(L, sys);
+    lua_pushcclosure(L, l_clear, 1);
+    lua_setglobal(L, "clear");
 
     lua_pushlightuserdata(L, sys);
     lua_pushcclosure(L, l_line, 1);

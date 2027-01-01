@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // system.hpp (ion)
 //
-// Copyright © 2026 elmerucr. All rights reserved.
+// Copyright © 2026-2027 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
 
 #ifndef SYSTEM_HPP

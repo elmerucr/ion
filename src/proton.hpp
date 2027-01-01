@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------
 // proton.hpp (ion)
 //
-// Copyright © 2026 elmerucr. All rights reserved.
+// Copyright © 2026-2027 elmerucr. All rights reserved.
 // ---------------------------------------------------------------------
 
 #ifndef PROTON_HPP
@@ -20,6 +20,7 @@ private:
     system_t  *sys;
     std::string last_error;
 
+    static int l_clear(lua_State *L);
     static int l_line(lua_State *L);
     static int l_pset(lua_State *L);
     static int l_text(lua_State *L);
