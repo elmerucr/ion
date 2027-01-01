@@ -2,6 +2,22 @@
 
 ## Introduction
 
+ion is a retro-flavoured fantasy console written in C++ and scripted in Lua. Think chunky pixels on a 320×180 screen, a 256-colour Atari GTIA palette and the unmistakable voice of two emulated SID chips.
+
+Making something is refreshingly simple: write a `main.lua`, put it in a folder or zip it into an `.ion` cartridge, and drop it onto the window.
+
+## Under the hood
+
+- 🎨 Sprite engine with flipping and doubling
+- 🎵 Dual SID sound via reSID
+- ⏱️ Four BPM-based timers
+- 🌙 Lua scripting with a small, growing drawing API
+- 📦 Folder or zip cartridges, powered by PhysicsFS
+- 🔄 Warm reset (Alt+R) and cold reset (Alt+C)
+- 🛠️ Built-in debug console (F10)
+
+*THIS IS A WORK IN PROGRESS*
+
 ## Websites and Projects of Interest
 
 * [Atari 8 Bit Family GTIA](https://lospec.com/palette-list/atari-8-bit-family-gtia) - Color palette of the Atari 8-Bit Family's GTIA Video Chip by PixelCrunch.
@@ -18,7 +34,7 @@
 
 ## MIT License
 
-Copyright (c) 2026 elmerucr
+Copyright (c) 2027 elmerucr
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
