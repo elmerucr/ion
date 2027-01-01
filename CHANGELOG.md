@@ -1,5 +1,8 @@
 ## Version ...
 
+## Version 2027.0101 alpha
+
+* 20270101 many; icons / lua / hud debug view / decent cartridge drop behaviour / app bundle
 * 20261224 screenshots in homedir on <alt+p>
 * 20261222 after several renames app name landing on 'ion'
 * 20261209 nerve class renamed to proton
